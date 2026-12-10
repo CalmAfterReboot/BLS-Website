@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { ClientOverlays } from "@/components/ClientOverlays";
 import "./globals.css";
 
@@ -43,6 +44,7 @@ export default function RootLayout({
       <body className="font-sans bg-base text-text">
         <main className="relative z-10">{children}</main>
         <ClientOverlays />
+        <Analytics />
       </body>
     </html>
   );
