@@ -17,8 +17,8 @@ export function CaseStudies() {
           </Link>
         }
       >
-        Write-ups of real client work: the incident or brief, how it was diagnosed, and what
-        was changed so it stays fixed.
+        Anonymised write-ups of real production work: the problem, how it was diagnosed, and
+        what was changed so it stays fixed. The patterns, not the clients.
       </SectionHeader>
       <div className="lg:col-span-8">
         <CaseStudyList studies={studies} />

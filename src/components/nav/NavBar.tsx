@@ -15,6 +15,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: "case-studies", label: "Case studies", href: "/case-studies" },
+  { id: "methods",      label: "Methods",      href: "/methods" },
   { id: "projects",     label: "Projects",     href: "/#projects" },
   { id: "platform",     label: "Platform",     href: "/platform" },
   { id: "tools",        label: "Tools",        href: "/tools" },

@@ -20,8 +20,8 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
   const study = getCaseStudyBySlug(slug);
   if (!study) notFound();
 
-  // Strip the leading H1 from the body — we render it ourselves in the banner
-  // so the metadata stays visually distinct from the markdown content.
+  // Strip the leading H1 from the body: we render it ourselves above. The
+  // intro paragraph stays in the body, so it is not shown twice.
   const body = study.body.replace(/^#\s+.*\n+/, "");
 
   return (
@@ -34,10 +34,9 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
           <ArrowLeft size={12} /> Back to case studies
         </Link>
 
-        <h1 className="font-semibold text-3xl sm:text-4xl tracking-tight text-text mb-4 leading-tight">
+        <h1 className="font-semibold text-3xl sm:text-4xl tracking-tight text-text mb-8 leading-tight">
           {study.meta.title}
         </h1>
-        <p className="text-text-dim mb-10">{study.meta.intro}</p>
 
         <MarkdownView source={body} />
 

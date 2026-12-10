@@ -17,8 +17,8 @@ function nodeText(node: ReactNode): string {
 }
 
 const ALERTS = {
-  DANGER: { wrap: "border-l-4 border-red-500 bg-red-500/10", label: "text-red-500", icon: "⛔" },
-  WARNING: { wrap: "border-l-4 border-amber-500 bg-amber-500/10", label: "text-amber-500", icon: "⚠" },
+  DANGER: { wrap: "border-l-4 border-red-500 bg-red-500/10", label: "text-red-500", icon: "⛔", title: "Danger" },
+  WARNING: { wrap: "border-l-4 border-amber-500 bg-amber-500/10", label: "text-amber-500", icon: "⚠", title: "Warning" },
 } as const;
 
 export function MarkdownView({ source }: { source: string }) {
@@ -33,7 +33,7 @@ export function MarkdownView({ source }: { source: string }) {
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="font-sans font-medium text-2xl text-text mt-10 mb-3 border-t border-border pt-6">
+            <h2 className="font-sans font-medium text-2xl text-text mt-10 mb-3 border-t border-border pt-6 [hr+&]:border-t-0 [hr+&]:pt-0 [hr+&]:mt-0">
               {children}
             </h2>
           ),
@@ -80,9 +80,9 @@ export function MarkdownView({ source }: { source: string }) {
               return (
                 <div className={`${a.wrap} px-4 py-3 my-4`}>
                   <p
-                    className={`font-sans font-semibold uppercase tracking-wider text-sm mb-2 ${a.label}`}
+                    className={`font-sans font-semibold text-sm mb-2 ${a.label}`}
                   >
-                    {a.icon} {kind}
+                    {a.icon} {a.title}
                   </p>
                   <div className="space-y-2 [&_p]:text-text-dim [&_strong]:text-text">
                     {items.slice(1)}
@@ -96,16 +96,15 @@ export function MarkdownView({ source }: { source: string }) {
               </blockquote>
             );
           },
-          code: ({ inline, children }: { inline?: boolean; children?: React.ReactNode }) =>
-            inline ? (
-              <code className="font-mono text-sm bg-surface-2 text-text px-1 py-0.5 border border-border">
-                {children}
-              </code>
-            ) : (
-              <code className="font-mono text-sm text-text">{children}</code>
-            ),
+          // react-markdown v10 no longer passes `inline`, so every <code> gets
+          // the inline style and <pre> resets it for fenced blocks.
+          code: ({ children }) => (
+            <code className="font-mono text-[0.875em] bg-surface-2 text-text px-1 py-0.5 rounded border border-border break-words">
+              {children}
+            </code>
+          ),
           pre: ({ children }) => (
-            <pre tabIndex={0} className="font-mono text-sm bg-surface-2 border border-border rounded-md p-4 overflow-x-auto text-text">
+            <pre tabIndex={0} className="font-mono text-sm bg-surface-2 border border-border rounded-md p-4 overflow-x-auto text-text [&>code]:bg-transparent [&>code]:border-0 [&>code]:p-0 [&>code]:text-sm [&>code]:break-normal">
               {children}
             </pre>
           ),
@@ -113,7 +112,7 @@ export function MarkdownView({ source }: { source: string }) {
           strong: ({ children }) => <strong className="text-text font-semibold">{children}</strong>,
           table: ({ children }) => (
             <div className="overflow-x-auto">
-              <table className="w-full font-mono text-sm border border-border">{children}</table>
+              <table className="w-full text-sm border border-border">{children}</table>
             </div>
           ),
           th: ({ children }) => (

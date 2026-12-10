@@ -1,6 +1,6 @@
 # Rebuilding a Broken AVD Estate: Fixing FSLogix Profile Failures at the Authentication Layer
 
-**Context for this document:** A UK-based finance SME running Azure Virtual Desktop was suffering recurring FSLogix profile-mount failures — users losing their profiles, sessions falling back to broken states, the kind of fault that erodes trust in a whole platform. I was brought in to stabilise it. This is the record of what I found, why the obvious diagnosis was wrong, and how I rebuilt the environment around the actual root cause.
+**Concept:** An Azure Virtual Desktop estate suffering recurring FSLogix profile-mount failures, the kind of fault that erodes trust in a whole platform, had been treated as a timing problem. It was an authentication problem. This is the pattern: how the obvious diagnosis was wrong, and how to rebuild the environment around the actual root cause.
 
 **Why this matters:** The failure presented as a timing problem and had been treated as one for some time. It wasn't. The real issue was an authentication model that had never been configured correctly — and no amount of timing workarounds was ever going to fix it. The value of this case study is the diagnosis and the two-layer permission reasoning behind the fix, not the fact that AVD now works.
 
@@ -29,11 +29,11 @@ I made four decisions up front, and the reasoning behind each one is the substan
 
 **3. Layer all configuration through Intune — no gold image.** Every setting (FSLogix, locale, lockdown, the drive map) is delivered by Intune policy to a dynamic device group keyed on host naming. There is no baked-in GPO and no captured image. The hosts are reproducible from a known-good Marketplace base and fully interchangeable.
 
-**4. Standardise both hosts identically and verify by comparison** before sign-off. Every mechanism is the same on each host, confirmed side by side, so there is no "works on one, not the other" drift.
+**4. Standardise every host identically and verify by comparison** before sign-off. Every mechanism is the same on each host, confirmed side by side, so there is no "works on one, not the other" drift.
 
 ### Why Entra Kerberos over the alternatives
 
-There are three ways to give an Azure Files share an identity, and the choice was driven by what the organisation actually is — a hybrid-identity shop running Entra-joined AVD hosts.
+There are three ways to give an Azure Files share an identity, and the choice is driven by the shape of the estate: hybrid identity, with Entra-joined AVD hosts.
 
 - **Storage key** — what was already there. No identity, no RBAC. This *was* the root cause. Rejected.
 - **AD DS authentication** — requires the session hosts to be domain-joined. These hosts are Entra-joined and cloud-managed. Rejected.
@@ -98,14 +98,14 @@ Five of those steps are true gates, not just sequence. Cross one before it's gre
 
 The original plan was to deploy from a captured gold image. I abandoned that after hitting the Windows 11 24H2 sysprep wall: a protected system package on 24H2 cannot be removed and blocks `generalize` with `0x80073cf2`. Both standard workarounds — re-registering the package and the special-profiles registry flag — failed.
 
-Rather than fight the generalisation step, I deployed both hosts from the stock Marketplace Windows 11 Enterprise multi-session image and layered everything through Intune. That removed the sysprep dependency entirely and made the hosts reproducible from a known-good base — which is the better long-term posture anyway.
+Rather than fight the generalisation step, I deployed the hosts from the stock Marketplace Windows 11 Enterprise multi-session image and layered everything through Intune. That removed the sysprep dependency entirely and made the hosts reproducible from a known-good base — which is the better long-term posture anyway.
 
 ### FSLogix configuration choices worth calling out
 
 Two settings were deliberate rather than default:
 
 - **SID-first folder naming (FlipFlop disabled)** — keeps the previous environment's naming convention, so the layout stays instantly recognisable and any tooling that assumes SID-first naming still holds. The data is new (see the rebuild-vs-migrate decision above) — this is consistency of *standard*, not of data.
-- **Prevent login with temp profile (fail-closed)** — if a profile genuinely can't mount, the user is *stopped* rather than silently dropped onto a throwaway temp profile where their work vanishes at logoff. For a finance team, failing loud is the correct posture.
+- **Prevent login with temp profile (fail-closed)** — if a profile genuinely can't mount, the user is *stopped* rather than silently dropped onto a throwaway temp profile where their work vanishes at logoff. For users whose work must not silently vanish, failing loud is the correct posture.
 
 ### A storage-governance note worth knowing
 
@@ -117,7 +117,7 @@ The network design here is minimal: a single flat, permissive NSG, with user acc
 
 ### The hybrid-identity dependency — a warning I documented as foresight
 
-Because the organisation is hybrid, the Entra Kerberos trust for the share is anchored on an on-premises AD DS object carrying the storage account's service principal name, synced into Entra ID alongside the users. When an Entra-joined host requests a ticket to mount a profile, that ticket is validated against the synced identity chain. **The on-premises directory is therefore not a legacy bystander — it is part of the live authentication path for FSLogix.**
+Because the estate uses hybrid identity, the Entra Kerberos trust for the share is anchored on an on-premises AD DS object carrying the storage account's service principal name, synced into Entra ID alongside the users. When an Entra-joined host requests a ticket to mount a profile, that ticket is validated against the synced identity chain. **The on-premises directory is therefore not a legacy bystander — it is part of the live authentication path for FSLogix.**
 
 > [!DANGER]
 >
@@ -127,13 +127,13 @@ Because the organisation is hybrid, the Entra Kerberos trust for the share is an
 
 The dead ends were as instructive as the fixes. Five are worth keeping.
 
-**Cloud Kerberos needs a reboot.** The second host failed to mount FSLogix with error `1326` on a fresh build. The cause was simply that the cloud-Kerberos client setting doesn't take effect until after a reboot. On a fresh host showing a `1326` mount failure, rule the reboot out *first* — it's the cheapest check and it was the answer here.
+**Cloud Kerberos needs a reboot.** A freshly built host failed to mount FSLogix with error `1326` on a fresh build. The cause was simply that the cloud-Kerberos client setting doesn't take effect until after a reboot. On a fresh host showing a `1326` mount failure, rule the reboot out *first* — it's the cheapest check and it was the answer here.
 
 **An admin test account will hide a real permissions fault.** Late in validation, a standard (non-admin) user hit `Access Denied (Error 5)` mounting their profile — in a spot where my admin test account had worked perfectly. Administrators have broad access regardless, so the admin account had *masked* the problem. The user was correctly in the right group, so the RBAC layer was fine; that pointed me straight at the NTFS layer and the Kerberos SPN anchor, which is where the fix lived. The lesson: always validate identity-based storage with a regular user account, never an admin — the admin will lie to you by succeeding.
 
 **Elevated installers can't authenticate to an AADKERB share.** Installing an MSI directly from the AADKERB-protected Azure Files share failed with MSI error `1314`. The elevated install context (SYSTEM/admin) can't authenticate to the share, because the Kerberos identity belongs to the *user session*, not the elevated installer. The workaround — copy the installer to local disk, then run it locally — applies to *any* elevated MSI sourced from an identity-based share, not just the one app that surfaced it.
 
-**Scheduled tasks don't work for drive mapping in AVD.** A line-of-business accounting application needed a mapped drive to its shared data, hosted (on an interim basis) on an on-prem workgroup server reachable only by IP. My first attempt mapped the drive via a logon-triggered scheduled task. The task log cheerfully reported "mapped OK" — but the drive was invisible to the user. A scheduled task runs in a *different session and token* than the interactive desktop, and mapped drives are per-session: the task had mapped a drive into a session nobody was looking at. The correct pattern is a per-user mechanism that runs in the user's *own* interactive session, so the drive lands in the session the user actually sees. Worth noting the documented trade-off of the interactive approach: the drive takes a minute or two to appear after sign-in, so the app must not be launched before it's present.
+**Scheduled tasks don't work for drive mapping in AVD.** A line-of-business application needed a mapped drive to its shared data, hosted (on an interim basis) on an on-prem workgroup server reachable only by IP. My first attempt mapped the drive via a logon-triggered scheduled task. The task log cheerfully reported "mapped OK" — but the drive was invisible to the user. A scheduled task runs in a *different session and token* than the interactive desktop, and mapped drives are per-session: the task had mapped a drive into a session nobody was looking at. The correct pattern is a per-user mechanism that runs in the user's *own* interactive session, so the drive lands in the session the user actually sees. Worth noting the documented trade-off of the interactive approach: the drive takes a minute or two to appear after sign-in, so the app must not be launched before it's present.
 
 **The workgroup-server bridge is a pattern with an expiry date.** A non-domain workgroup box can't authenticate Entra identities — the same fundamental limitation as the original key-mounted share. (Networking-wise it's mundane: the box shares a VNet with the hosts but doesn't register cleanly in DNS, so it's reached by IP rather than name — routable, just not named.) The interim integration uses a local service-account credential, which works now and disappears cleanly when that data moves onto Azure Files with AADKERB, at which point the mapping becomes Entra-identity based and mirrors the FSLogix model exactly. The point worth internalising: *only an identity-based file service (Azure Files with AADKERB) or a domain gives you identity-based SMB.* Everything else is a temporary bridge, and it should be documented as one.
 
@@ -153,11 +153,11 @@ Two changes are queued for later phases. Both are *planned migrations, not delet
 - *Why it's lower-risk:* the workgroup box is independent of the identity anchor (it's not a domain controller), so it doesn't carry the estate-wide blast radius the hybrid retirement does.
 - *Gate:* migrate the data and prove the new mount works before retiring the old path. Same discipline, smaller blast radius.
 
-The point of writing these down rather than just doing them later: the gate is the deliverable. Anyone picking this up after me inherits the *sequence*, not just the intention.
+The point of writing these down rather than just doing them later: the gate is the deliverable. Anyone picking this up later inherits the *sequence*, not just the intention.
 
 ## Outcome
 
-The environment is live and in production. Both rebuilt session hosts serve users, FSLogix profiles mount cleanly, and the profile-mount failures that triggered the engagement are resolved **at root cause** — not worked around. Regular users authenticate and mount their own profiles correctly, the per-user ownership model holds, and write-back on logoff is clean and verified. Users were migrated onto the rebuilt estate without losing the published-connection anchors.
+The environment is live and in production. The rebuilt session hosts serve users, FSLogix profiles mount cleanly, and the profile-mount failures that triggered the engagement are resolved **at root cause** — not worked around. Regular users authenticate and mount their own profiles correctly, the per-user ownership model holds, and write-back on logoff is clean and verified. Users were migrated onto the rebuilt estate without losing the published-connection anchors.
 
 Just as importantly, the things that *aren't* done are written down rather than lost — with their gates attached (above). The one remaining hardening item is the endpoint-EDR exclusions for the FSLogix containers: not a blocker, since profiles mount correctly without them, but their absence can masquerade as intermittent network latency later, so it's recorded as a known follow-up rather than a surprise.
 
@@ -166,3 +166,5 @@ The headline isn't "AVD works again." It's that a failure everyone had read as a
 ---
 
 *If you're running AVD and fighting intermittent FSLogix profile-mount failures — or planning a rebuild and want the authentication model right the first time — I'm happy to talk it through. The hard part is rarely the deployment; it's diagnosing the layer the symptom is hiding.*
+
+*Anonymised: this write-up describes the pattern, not the organisation. Organisation, sector, location, people, dates and resource names have been removed or generalised. Public error codes and Microsoft product behaviour are kept because they are what make the diagnosis reusable.*
