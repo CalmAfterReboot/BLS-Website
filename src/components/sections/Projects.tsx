@@ -1,74 +1,32 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ExternalLink, GitBranch } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { projectsFallback, type Project } from "@/data/projects-fallback";
-
-type ProjectStatus = "ACTIVE" | "PLANNED" | "COMPLETE";
-
-function inferStatus(p: Project): ProjectStatus {
-  // TODO: surface status from data layer once /api/projects exposes it
-  if (!p.updatedAt) return "PLANNED";
-  const days = (Date.now() - new Date(p.updatedAt).getTime()) / 86_400_000;
-  if (days > 365) return "COMPLETE";
-  return "ACTIVE";
-}
-
-function StatusBadge({ status }: { status: ProjectStatus }) {
-  const colour =
-    status === "ACTIVE"   ? "border-l-status-ok text-status-ok"
-    : status === "PLANNED" ? "border-l-status-warning text-status-warning"
-    :                        "border-l-status-info text-status-info";
-  return (
-    <span
-      className={`inline-flex items-center px-2 py-0.5 border border-border ${colour} border-l-2 font-mono text-[10px] uppercase tracking-wider`}
-    >
-      [ {status} ]
-    </span>
-  );
-}
+import { identity } from "@/config/bls.config";
+import { Section, SectionHeader } from "@/components/sections/SectionHeader";
+import { Tag } from "@/components/ui/Tag";
 
 function ProjectCard({ project }: { project: Project }) {
-  const status = inferStatus(project);
   return (
     <a
       href={project.url}
       target="_blank"
       rel="noopener noreferrer"
-      data-cursor="hover"
-      className="group block border border-border bg-surface p-5 hover:border-accent-olive transition-colors"
+      className="group flex flex-col rounded-lg border border-border bg-surface p-6 hover:border-text-mute/60 transition-colors"
     >
-      <div className="flex items-start justify-between mb-3 gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <GitBranch size={14} className="text-text-mute flex-shrink-0" />
-          <span className="font-sans font-medium text-text truncate">
-            {project.name}
-          </span>
-        </div>
-        <StatusBadge status={status} />
+      <div className="flex items-start justify-between gap-4">
+        <h3 className="font-medium text-text">{project.name}</h3>
+        <ArrowUpRight size={16} aria-hidden="true" className="flex-shrink-0 text-text-mute group-hover:text-accent transition-colors" />
       </div>
-
-      <p className="text-sm text-text-dim leading-relaxed mb-4">
-        {project.description}
-      </p>
-
-      <div className="flex flex-wrap gap-1.5 mb-4">
-        {project.topics.slice(0, 6).map((topic) => (
-          <span
-            key={topic}
-            className="px-1.5 py-0.5 border border-border font-mono text-[10px] text-text-dim uppercase tracking-wider"
-          >
-            {topic}
-          </span>
+      <p className="mt-2 text-sm text-text-dim leading-relaxed">{project.description}</p>
+      <div className="mt-auto pt-5 flex flex-wrap gap-1.5">
+        {project.language && <Tag className="text-text">{project.language}</Tag>}
+        {project.topics.slice(0, 4).map((topic) => (
+          <Tag key={topic}>{topic}</Tag>
         ))}
       </div>
-
-      <div className="flex items-center justify-between font-mono text-xs text-text-mute uppercase tracking-wider">
-        <span>{project.language || "—"}</span>
-        <span className="inline-flex items-center gap-1 group-hover:text-accent-olive transition-colors">
-          GitHub <ExternalLink size={11} />
-        </span>
-      </div>
+      <span className="sr-only"> (opens GitHub in a new tab)</span>
     </a>
   );
 }
@@ -86,32 +44,29 @@ export function Projects() {
   }, []);
 
   return (
-    <section id="projects" className="py-20 px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        <header className="border-t border-b border-border py-2 mb-10">
-          <p className="font-mono text-xs text-accent-olive tracking-widest uppercase">
-            {"// PROJECTS — BLS PORTFOLIO"}
-          </p>
-        </header>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {projects.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
-        </div>
-
-        <div className="mt-10">
+    <Section id="projects">
+      <SectionHeader
+        id="projects"
+        title="Projects"
+        action={
           <a
-            href="https://github.com/CalmAfterReboot"
+            href={identity.github}
             target="_blank"
             rel="noopener noreferrer"
-            data-cursor="hover"
-            className="inline-flex items-center gap-2 font-mono text-xs text-text-mute hover:text-accent-olive transition-colors uppercase tracking-wider"
+            className="text-sm text-accent hover:text-accent-strong underline underline-offset-4 decoration-accent/40"
           >
-            View all on GitHub <ExternalLink size={11} />
+            All repositories on GitHub
           </a>
-        </div>
+        }
+      >
+        Infrastructure as code and platform work, built and run in a home lab that mirrors
+        production patterns.
+      </SectionHeader>
+      <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+        {projects.map((project) => (
+          <ProjectCard key={project.id} project={project} />
+        ))}
       </div>
-    </section>
+    </Section>
   );
 }

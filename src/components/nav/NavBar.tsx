@@ -5,20 +5,19 @@ import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/cn";
 import { Menu, X } from "lucide-react";
+import { LayerMark } from "@/components/brand/LayerMark";
 
 interface NavItem {
   id: string;
   label: string;
   href: string;
-  anchor?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "projects",     label: "Projects",     href: "/#projects",     anchor: true },
+  { id: "case-studies", label: "Case studies", href: "/case-studies" },
+  { id: "projects",     label: "Projects",     href: "/#projects" },
   { id: "platform",     label: "Platform",     href: "/platform" },
   { id: "tools",        label: "Tools",        href: "/tools" },
-  { id: "case-studies", label: "Case Studies", href: "/case-studies" },
-  { id: "contact",      label: "Contact",      href: "/#contact",      anchor: true },
 ];
 
 export function NavBar() {
@@ -27,73 +26,82 @@ export function NavBar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 30);
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const isActive = (item: NavItem) => {
-    if (item.anchor) return false;
-    if (item.href === "/") return pathname === "/";
-    return pathname === item.href || pathname.startsWith(`${item.href}/`);
-  };
+  useEffect(() => setMobileOpen(false), [pathname]);
+
+  const isActive = (item: NavItem) =>
+    !item.href.includes("#") &&
+    (pathname === item.href || pathname.startsWith(`${item.href}/`));
 
   return (
-    <nav
+    <header
       className={cn(
-        "fixed top-0 left-0 right-0 z-40 transition-colors",
-        scrolled ? "bg-base/95 border-b border-border" : "bg-transparent"
+        "fixed top-0 inset-x-0 z-40 transition-colors duration-200",
+        scrolled || mobileOpen
+          ? "bg-base/90 backdrop-blur-md border-b border-border"
+          : "bg-transparent border-b border-transparent"
       )}
     >
-      <div className="max-w-7xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between">
-        <Link
-          href="/"
-          data-cursor="hover"
-          className="font-mono text-sm tracking-widest text-text uppercase"
-        >
-          BLS
+      <nav
+        aria-label="Main"
+        className="max-w-6xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between"
+      >
+        <Link href="/" className="flex items-center gap-2.5 text-text">
+          <LayerMark />
+          <span className="font-medium tracking-tight">Blue Layer Systems</span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden md:flex items-center gap-1">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.id}
               href={item.href}
-              data-cursor="hover"
+              aria-current={isActive(item) ? "page" : undefined}
               className={cn(
-                "font-mono text-xs uppercase tracking-wider transition-colors",
-                isActive(item)
-                  ? "text-accent-olive"
-                  : "text-text-dim hover:text-accent-olive"
+                "px-3 py-2 rounded-md text-sm transition-colors",
+                isActive(item) ? "text-text bg-surface-2" : "text-text-dim hover:text-text"
               )}
             >
               {item.label}
             </Link>
           ))}
+          <Link
+            href="/#contact"
+            className="ml-3 px-4 py-2 rounded-md text-sm font-medium bg-accent text-base hover:bg-accent-strong transition-colors"
+          >
+            Get in touch
+          </Link>
         </div>
 
         <button
+          type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="md:hidden text-text"
-          aria-label="Toggle menu"
+          className="md:hidden -mr-2 p-2 text-text"
+          aria-label={mobileOpen ? "Close menu" : "Open menu"}
+          aria-expanded={mobileOpen}
+          aria-controls="mobile-menu"
         >
           {mobileOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
-      </div>
+      </nav>
 
       {mobileOpen && (
-        <div className="md:hidden border-t border-border bg-base">
-          <div className="flex flex-col px-6 py-4 gap-4">
-            {NAV_ITEMS.map((item) => (
+        <div id="mobile-menu" className="md:hidden border-t border-border">
+          <div className="flex flex-col px-6 py-4 gap-1">
+            {[...NAV_ITEMS, { id: "contact", label: "Get in touch", href: "/#contact" }].map((item) => (
               <Link
                 key={item.id}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
+                aria-current={isActive(item) ? "page" : undefined}
                 className={cn(
-                  "font-mono text-sm uppercase tracking-wider transition-colors",
-                  isActive(item)
-                    ? "text-accent-olive"
-                    : "text-text-dim hover:text-accent-olive"
+                  "py-3 text-base transition-colors",
+                  isActive(item) ? "text-text" : "text-text-dim hover:text-text"
                 )}
               >
                 {item.label}
@@ -102,6 +110,6 @@ export function NavBar() {
           </div>
         </div>
       )}
-    </nav>
+    </header>
   );
 }

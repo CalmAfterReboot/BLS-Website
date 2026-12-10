@@ -1,91 +1,39 @@
 import Link from "next/link";
-import { ArrowRight, Wrench } from "lucide-react";
-
-interface Tool {
-  slug: string;
-  href: string;
-  name: string;
-  description: string;
-  status: "BETA" | "STABLE" | "PLANNED";
-  tech: string[];
-}
-
-const TOOLS: Tool[] = [
-  {
-    slug: "audit-viewer",
-    href: "/tools/audit-viewer",
-    name: "Estate Audit Viewer",
-    description:
-      "Renders JSON output from the BLS Estate Discovery PowerShell collectors. Drag-and-drop, no upload, no persistence.",
-    status: "BETA",
-    tech: ["TypeScript", "React", "Tailwind"],
-  },
-];
-
-function StatusBadge({ status }: { status: Tool["status"] }) {
-  const colour =
-    status === "STABLE"  ? "border-l-status-ok text-status-ok"
-    : status === "BETA"   ? "border-l-status-warning text-status-warning"
-    :                       "border-l-status-info text-status-info";
-  return (
-    <span
-      className={`inline-flex items-center px-2 py-0.5 border border-border ${colour} border-l-2 font-mono text-[10px] uppercase tracking-wider`}
-    >
-      [ {status} ]
-    </span>
-  );
-}
+import { Section, SectionHeader } from "@/components/sections/SectionHeader";
+import { StatusPill, Tag } from "@/components/ui/Tag";
 
 export function Tools() {
   return (
-    <section id="tools" className="py-20 px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        <header className="border-t border-b border-border py-2 mb-10">
-          <p className="font-mono text-xs text-accent-olive tracking-widest uppercase">
-            {"// TOOLS — INTERNAL UTILITIES"}
+    <Section id="tools">
+      <SectionHeader id="tools" title="Tools">
+        Small utilities that come out of client work and are useful to share.
+      </SectionHeader>
+      <div className="lg:col-span-8">
+        <Link
+          href="/tools/audit-viewer"
+          className="group block rounded-lg border border-border bg-surface p-6 sm:p-8 hover:border-text-mute/60 transition-colors"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <h3 className="text-xl font-medium text-text">Estate Audit Viewer</h3>
+            <StatusPill tone="warning">Beta</StatusPill>
+          </div>
+          <p className="mt-3 text-text-dim leading-relaxed max-w-prose">
+            Drop in the JSON from the Estate Discovery PowerShell collectors and get a readable
+            report of servers, workloads and findings. Files are read in your browser. Nothing is
+            uploaded or stored.
           </p>
-        </header>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {TOOLS.map((tool) => (
-            <Link
-              key={tool.slug}
-              href={tool.href}
-              data-cursor="hover"
-              className="group block border border-border bg-surface p-5 hover:border-accent-olive transition-colors"
-            >
-              <div className="flex items-start justify-between mb-3 gap-3">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Wrench size={14} className="text-text-mute flex-shrink-0" />
-                  <span className="font-sans font-medium text-text truncate">
-                    {tool.name}
-                  </span>
-                </div>
-                <StatusBadge status={tool.status} />
-              </div>
-
-              <p className="text-sm text-text-dim leading-relaxed mb-4">
-                {tool.description}
-              </p>
-
-              <div className="flex flex-wrap gap-1.5 mb-4">
-                {tool.tech.map((t) => (
-                  <span
-                    key={t}
-                    className="px-1.5 py-0.5 border border-border font-mono text-[10px] text-text-dim uppercase tracking-wider"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
-
-              <span className="inline-flex items-center gap-1 font-mono text-xs text-text-mute group-hover:text-accent-olive transition-colors uppercase tracking-wider">
-                Open tool <ArrowRight size={11} />
-              </span>
-            </Link>
-          ))}
-        </div>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap gap-1.5">
+              <Tag>PowerShell</Tag>
+              <Tag>TypeScript</Tag>
+              <Tag>React</Tag>
+            </div>
+            <span className="text-sm font-medium text-accent group-hover:text-accent-strong transition-colors">
+              Open the viewer
+            </span>
+          </div>
+        </Link>
       </div>
-    </section>
+    </Section>
   );
 }

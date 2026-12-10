@@ -35,13 +35,13 @@ export function DropZone({ onFiles }: DropZoneProps) {
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") inputRef.current?.click();
       }}
-      className={`flex flex-col items-center justify-center gap-3 border-2 border-dashed p-10 cursor-pointer transition-colors ${
-        over ? "border-accent-olive bg-surface" : "border-border bg-surface/40 hover:border-accent-olive"
+      className={`flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-10 cursor-pointer transition-colors ${
+        over ? "border-accent bg-surface" : "border-border bg-surface/40 hover:border-accent"
       }`}
     >
       <Upload size={20} className="text-text-dim" />
-      <p className="font-mono text-sm text-text uppercase tracking-wider">
-        {"// DROP JSON FILES HERE"}
+      <p className="text-sm text-text">
+        Drop json files here
       </p>
       <p className="font-mono text-xs text-text-mute">
         or click to browse · multi-file supported · runs entirely in-browser

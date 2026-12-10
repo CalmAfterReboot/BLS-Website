@@ -12,9 +12,9 @@ interface Row {
 const SEVERITY_ORDER: Record<Severity, number> = { BLOCKER: 0, WARN: 1, INFO: 2 };
 
 function severityClass(s: Severity): string {
-  if (s === "BLOCKER") return "border-l-status-blocker text-status-blocker";
-  if (s === "WARN")    return "border-l-status-warning text-status-warning";
-  return "border-l-status-info text-status-info";
+  if (s === "BLOCKER") return "bg-status-blocker/10 text-status-blocker";
+  if (s === "WARN")    return "bg-status-warning/10 text-status-warning";
+  return "bg-status-info/10 text-status-info";
 }
 
 export function FindingsList({ hosts }: { hosts: HostBundle[] }) {
@@ -42,7 +42,7 @@ export function FindingsList({ hosts }: { hosts: HostBundle[] }) {
 
   if (rows.length === 0) {
     return (
-      <p className="font-mono text-sm text-text-mute uppercase tracking-wider">
+      <p className="text-sm text-text-mute">
         No findings parsed yet.
       </p>
     );
@@ -57,8 +57,8 @@ export function FindingsList({ hosts }: { hosts: HostBundle[] }) {
             onClick={() => setFilter(s)}
             className={`px-3 py-1 border font-mono text-xs uppercase tracking-wider transition-colors ${
               filter === s
-                ? "border-accent-olive text-accent-olive bg-surface"
-                : "border-border text-text-dim hover:border-accent-olive hover:text-accent-olive"
+                ? "border-accent text-accent bg-surface"
+                : "border-border text-text-dim hover:border-accent hover:text-accent"
             }`}
           >
             {s}
@@ -87,7 +87,7 @@ export function FindingsList({ hosts }: { hosts: HostBundle[] }) {
                 <span className={`font-mono text-xs uppercase tracking-wider flex-shrink-0 ${severityClass(row.finding.Severity)} pr-2`}>
                   [{row.finding.Severity}]
                 </span>
-                <span className="font-mono text-xs text-text-mute uppercase tracking-wider flex-shrink-0 pr-2">
+                <span className="text-xs text-text-mute flex-shrink-0 pr-2">
                   {row.hostname}
                 </span>
                 <span className="font-mono text-xs text-text-dim flex-shrink-0 pr-2">

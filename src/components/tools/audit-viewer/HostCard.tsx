@@ -22,10 +22,10 @@ export function HostCard({ host }: { host: HostBundle }) {
           <ChevronRight size={14} className="text-text-mute flex-shrink-0" />
         )}
         <Server size={14} className="text-text-mute flex-shrink-0" />
-        <span className="font-mono text-sm text-text uppercase tracking-wider">
+        <span className="text-sm text-text">
           {host.hostname}
         </span>
-        <span className="ml-auto flex items-center gap-3 font-mono text-xs text-text-mute uppercase tracking-wider">
+        <span className="ml-auto flex items-center gap-3 text-xs text-text-mute">
           {host.inventory ? <span className="text-status-ok">[INV]</span> : <span>[—]</span>}
           {host.workload  ? <span className="text-status-ok">[WKL]</span> : <span>[—]</span>}
           {f && (
@@ -45,8 +45,8 @@ export function HostCard({ host }: { host: HostBundle }) {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div>
-                <p className="font-mono text-xs text-text-mute uppercase tracking-wider mb-3">
-                  {"// INVENTORY"}
+                <p className="text-xs text-text-mute mb-3">
+                  Inventory
                 </p>
                 {host.inventory ? (
                   <InventoryPanel doc={host.inventory} />
@@ -57,8 +57,8 @@ export function HostCard({ host }: { host: HostBundle }) {
                 )}
               </div>
               <div>
-                <p className="font-mono text-xs text-text-mute uppercase tracking-wider mb-3">
-                  {"// WORKLOAD"}
+                <p className="text-xs text-text-mute mb-3">
+                  Workload
                 </p>
                 {host.workload ? (
                   <WorkloadPanel doc={host.workload} />

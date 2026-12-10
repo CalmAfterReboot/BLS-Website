@@ -3,42 +3,58 @@
 @tailwind utilities;
 
 :root {
-  /* Military / tactical palette */
-  --base:       #0a0a0b;
-  --surface:    #14151a;
-  --surface-2:  #1c1e26;
-  --border:     #2a2d3a;
+  /* Blue Layer Systems palette (RGB triplets so Tailwind can apply alpha).
+     Ink      #0E1622  base
+     Slate    #151F2E  surface
+     Raised   #1B2738  surface-2
+     Line     #26354A  border
+     Mist     #E6ECF3  text
+     Layer    #7FA9F5  accent */
+  --c-base:        14 22 34;
+  --c-surface:     21 31 46;
+  --c-surface-2:   27 39 56;
+  --c-border:      38 53 74;
+  --c-text:        230 236 243;
+  --c-text-dim:    163 176 194;
+  --c-text-mute:   128 143 165;
+  --c-accent:      127 169 245;
+  --c-accent-strong: 168 197 250;
+  --c-accent-soft: 42 63 99;
+  --c-ok:          98 196 160;
+  --c-warn:        222 178 98;
+  --c-info:        143 163 191;
+  --c-blocker:     228 128 112;
 
-  --text:       #e6e6e1;
-  --text-dim:   #9b9c97;
-  --text-mute:  #6a6b67;
+  /* Hex aliases for inline styles and older components */
+  --base:       rgb(var(--c-base));
+  --surface:    rgb(var(--c-surface));
+  --surface-2:  rgb(var(--c-surface-2));
+  --border:     rgb(var(--c-border));
+  --text:       rgb(var(--c-text));
+  --text-dim:   rgb(var(--c-text-dim));
+  --text-mute:  rgb(var(--c-text-mute));
+  --accent:     rgb(var(--c-accent));
 
-  --accent-olive:     #7a8450;
-  --accent-olive-dim: #555c38;
-  --accent-amber:     #c08a3e;
-  --accent-rust:      #a14b3a;
-  --accent-steel:     #4a5568;
+  --accent-olive:     var(--accent);
+  --accent-olive-dim: rgb(var(--c-accent-soft));
+  --accent-amber:     rgb(var(--c-warn));
+  --accent-rust:      rgb(var(--c-blocker));
+  --accent-steel:     rgb(var(--c-info));
 
-  /* Legacy aliases kept so any not-yet-migrated component still
-     resolves to a sensible tactical-palette colour. Remove once all
-     references have been migrated. */
-  --cosmos-void:     #0a0a0b;
-  --cosmos-deep:     #14151a;
-  --cosmos-mid:      #1c1e26;
-  --cosmos-surface:  #14151a;
-
-  --nebula-cyan:     #7a8450;
-  --nebula-violet:   #7a8450;
-  --nebula-gold:     #c08a3e;
-  --nebula-rose:     #a14b3a;
-  --nebula-green:    #7a8450;
-
-  --text-primary:    #e6e6e1;
-  --text-secondary:  #9b9c97;
-  --text-muted:      #6a6b67;
-
-  --border-subtle:   #2a2d3a;
-  --border-active:   #7a8450;
+  --cosmos-void:     var(--base);
+  --cosmos-deep:     var(--surface);
+  --cosmos-mid:      var(--surface-2);
+  --cosmos-surface:  var(--surface);
+  --nebula-cyan:     var(--accent);
+  --nebula-violet:   var(--accent);
+  --nebula-gold:     rgb(var(--c-warn));
+  --nebula-rose:     rgb(var(--c-blocker));
+  --nebula-green:    rgb(var(--c-ok));
+  --text-primary:    var(--text);
+  --text-secondary:  var(--text-dim);
+  --text-muted:      var(--text-mute);
+  --border-subtle:   var(--border);
+  --border-active:   var(--accent);
 }
 
 * { box-sizing: border-box; }
@@ -52,15 +68,17 @@ html, body {
   overflow-x: hidden;
 }
 
-/* Hide native cursor on non-touch devices */
-@media (hover: hover) and (pointer: fine) {
-  body { cursor: none; }
-  a, button, [role="button"], input, textarea { cursor: none; }
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 ::selection {
-  background: var(--accent-olive);
-  color: var(--base);
+  background: rgb(var(--c-accent) / 0.35);
+  color: var(--text);
 }
 
 ::-webkit-scrollbar { width: 8px; }
@@ -68,12 +86,24 @@ html, body {
 ::-webkit-scrollbar-thumb {
   background: var(--surface-2);
 }
-::-webkit-scrollbar-thumb:hover { background: var(--accent-olive); }
+::-webkit-scrollbar-thumb:hover { background: var(--border); }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Hero layer stack: one orchestrated settle on load. Ends in its final
+   state, so reduced motion (above) simply shows the stack. */
+@keyframes layer-settle {
+  from { opacity: 0; transform: translateY(-14px); }
+  to   { opacity: 1; transform: none; }
+}
+.layer-row {
+  position: relative;
+  animation: layer-settle 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

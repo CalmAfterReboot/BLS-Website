@@ -1,89 +1,63 @@
-"use client";
-
-import { motion } from "motion/react";
-import { ArrowRight, MapPin, Wifi } from "lucide-react";
-
-const HANDLE = "CalmAfterReboot";
-const POSITIONING =
-  "Senior infrastructure engineer building production tooling for cloud and DevOps adjacent roles. UK-based.";
-const LAST_UPDATED = "2026-05-15";
-const NAV_CHIPS = [
-  { id: "projects",     label: "Projects" },
-  { id: "tools",        label: "Tools" },
-  { id: "case-studies", label: "Case Studies" },
-];
+import Link from "next/link";
+import { availability } from "@/config/bls.config";
+import { LayerStack } from "@/components/sections/LayerStack";
 
 export function Hero() {
   return (
-    <section
-      id="hero"
-      className="min-h-screen flex items-center pt-20 pb-16 px-6 lg:px-8"
-    >
-      <div className="max-w-5xl mx-auto w-full">
-        {/* Classification banner */}
-        <div className="border-t border-b border-border py-2 mb-10">
-          <p className="font-mono text-xs text-accent-olive tracking-widest uppercase">
-            {"// SYSTEM STATUS: OPERATIONAL"}
+    <section id="hero" className="px-6 lg:px-8 pt-32 pb-20 lg:pt-40 lg:pb-28">
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-12 items-center">
+        <div className="lg:col-span-7">
+          <p className="flex items-center gap-2.5 text-sm text-text-dim mb-6">
+            {availability.open_to_work && (
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-status-ok" aria-hidden="true" />
+            )}
+            Mihai Ferencz, infrastructure and platform engineer
+            {availability.open_to_work && <span className="sr-only">, available for work</span>}
           </p>
-        </div>
 
-        {/* Handle */}
-        <motion.h1
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="font-sans font-semibold text-4xl sm:text-5xl md:text-6xl text-text mb-6"
-        >
-          {HANDLE}
-        </motion.h1>
+          <h1 className="text-display font-semibold text-text max-w-[16ch]">
+            I build and run the layers a business depends on.
+          </h1>
 
-        {/* Positioning */}
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2, delay: 0.05 }}
-          className="text-lg text-text-dim max-w-2xl leading-relaxed mb-10"
-        >
-          {POSITIONING}
-        </motion.p>
+          <p className="mt-6 text-lg text-text-dim leading-relaxed max-w-[56ch]">
+            Network, identity, cloud and platform. Five years across MSP estates, more than
+            50 client tenants and NHS-scale device rollouts. I write up what broke, why, and
+            how it was fixed.
+          </p>
 
-        {/* Navigation chips */}
-        <div className="flex flex-wrap gap-3 mb-16">
-          {NAV_CHIPS.map((chip) => (
-            <a
-              key={chip.id}
-              href={`#${chip.id}`}
-              data-cursor="hover"
-              className="inline-flex items-center gap-2 px-4 py-2 border border-border bg-surface text-text font-mono text-sm uppercase tracking-wider hover:border-accent-olive hover:text-accent-olive transition-colors"
+          <div className="mt-9 flex flex-wrap gap-3">
+            <Link
+              href="/case-studies"
+              className="inline-flex items-center px-5 py-3 rounded-md bg-accent text-base font-medium hover:bg-accent-strong transition-colors"
             >
-              {chip.label}
-              <ArrowRight size={14} />
-            </a>
-          ))}
-        </div>
+              Read the case studies
+            </Link>
+            <Link
+              href="/#contact"
+              className="inline-flex items-center px-5 py-3 rounded-md border border-border text-text hover:border-text-mute hover:bg-surface transition-colors"
+            >
+              Get in touch
+            </Link>
+          </div>
 
-        {/* Status line */}
-        <div className="border-t border-border pt-4">
-          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs text-text-mute uppercase tracking-wider">
+          <dl className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 text-sm">
             <div>
-              <dt className="text-text-mute mb-1">Location</dt>
-              <dd className="text-text-dim flex items-center gap-1.5">
-                <MapPin size={11} />
-                Carlisle, UK
-              </dd>
+              <dt className="text-text-mute">Based in</dt>
+              <dd className="text-text mt-0.5">Carlisle, UK</dd>
             </div>
             <div>
-              <dt className="text-text-mute mb-1">Focus</dt>
-              <dd className="text-text-dim flex items-center gap-1.5">
-                <Wifi size={11} />
-                Platform / DevOps / SRE
-              </dd>
+              <dt className="text-text-mute">Works</dt>
+              <dd className="text-text mt-0.5">Remote or hybrid</dd>
             </div>
             <div>
-              <dt className="text-text-mute mb-1">Last updated</dt>
-              <dd className="text-text-dim">{LAST_UPDATED}</dd>
+              <dt className="text-text-mute">Right to work</dt>
+              <dd className="text-text mt-0.5">Full UK</dd>
             </div>
           </dl>
+        </div>
+
+        <div className="lg:col-span-5">
+          <LayerStack />
         </div>
       </div>
     </section>

@@ -28,7 +28,7 @@ export function MarkdownView({ source }: { source: string }) {
         remarkPlugins={[remarkGfm]}
         components={{
           h1: ({ children }) => (
-            <h1 className="font-sans font-semibold text-3xl sm:text-4xl text-text mt-8 mb-4">
+            <h1 className="font-semibold text-3xl sm:text-4xl tracking-tight text-text mt-8 mb-4">
               {children}
             </h1>
           ),
@@ -41,7 +41,7 @@ export function MarkdownView({ source }: { source: string }) {
             <h3 className="font-sans font-medium text-xl text-text mt-6 mb-2">{children}</h3>
           ),
           h4: ({ children }) => (
-            <h4 className="font-sans font-medium text-base text-text mt-4 mb-2 uppercase tracking-wider">
+            <h4 className="font-sans font-medium text-base text-text mt-4 mb-2">
               {children}
             </h4>
           ),
@@ -51,7 +51,7 @@ export function MarkdownView({ source }: { source: string }) {
           a:  ({ href, children }) => (
             <a
               href={href}
-              className="text-accent-olive underline decoration-accent-olive/40 hover:decoration-accent-olive"
+              className="text-accent underline decoration-accent/40 hover:decoration-accent"
               target={href?.startsWith("http") ? "_blank" : undefined}
               rel={href?.startsWith("http") ? "noopener noreferrer" : undefined}
             >
@@ -59,12 +59,12 @@ export function MarkdownView({ source }: { source: string }) {
             </a>
           ),
           ul: ({ children }) => (
-            <ul className="list-disc pl-6 space-y-1 text-text-dim marker:text-accent-olive">
+            <ul className="list-disc pl-6 space-y-1 text-text-dim marker:text-accent">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal pl-6 space-y-1 text-text-dim marker:text-accent-olive">
+            <ol className="list-decimal pl-6 space-y-1 text-text-dim marker:text-accent">
               {children}
             </ol>
           ),
@@ -91,7 +91,7 @@ export function MarkdownView({ source }: { source: string }) {
               );
             }
             return (
-              <blockquote className="border-l-2 border-accent-olive bg-surface px-4 py-2 italic text-text-dim">
+              <blockquote className="border-l-2 border-accent bg-surface px-4 py-2 italic text-text-dim">
                 {children}
               </blockquote>
             );
@@ -105,7 +105,7 @@ export function MarkdownView({ source }: { source: string }) {
               <code className="font-mono text-sm text-text">{children}</code>
             ),
           pre: ({ children }) => (
-            <pre className="font-mono text-sm bg-surface-2 border border-border p-4 overflow-x-auto text-text">
+            <pre tabIndex={0} className="font-mono text-sm bg-surface-2 border border-border rounded-md p-4 overflow-x-auto text-text">
               {children}
             </pre>
           ),
@@ -117,7 +117,7 @@ export function MarkdownView({ source }: { source: string }) {
             </div>
           ),
           th: ({ children }) => (
-            <th className="border border-border bg-surface-2 px-3 py-2 text-left text-text uppercase tracking-wider text-xs">
+            <th className="border border-border bg-surface-2 px-3 py-2 text-left text-text text-xs">
               {children}
             </th>
           ),

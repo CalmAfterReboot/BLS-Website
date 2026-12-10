@@ -81,22 +81,16 @@ export default function AuditViewerPage() {
   const hasData = bundles.length > 0;
 
   return (
-    <div className="min-h-screen pt-20 pb-24 px-6 lg:px-8">
+    <div className="min-h-screen pt-28 pb-24 px-6 lg:px-8">
       <div className="max-w-6xl mx-auto">
         <Link
           href="/tools"
-          className="inline-flex items-center gap-1 font-mono text-xs text-text-mute hover:text-accent-olive transition-colors uppercase tracking-wider mb-6"
+          className="inline-flex items-center gap-1 text-sm text-text-mute hover:text-text transition-colors mb-6"
         >
           <ArrowLeft size={12} /> Tools
         </Link>
 
-        <header className="border-t border-b border-border py-2 mb-6">
-          <p className="font-mono text-xs text-accent-olive tracking-widest uppercase">
-            {"// AUDIT VIEWER"}
-          </p>
-        </header>
-
-        <h1 className="font-sans font-semibold text-3xl sm:text-4xl text-text mb-3">
+        <h1 className="font-semibold text-3xl sm:text-4xl tracking-tight text-text mb-3">
           Estate Audit Viewer
         </h1>
         <p className="text-text-dim max-w-3xl mb-4">
@@ -105,10 +99,12 @@ export default function AuditViewerPage() {
         </p>
 
         <button
+          type="button"
+          aria-expanded={howOpen}
           onClick={() => setHowOpen((v) => !v)}
-          className="font-mono text-xs text-accent-olive uppercase tracking-wider hover:underline mb-6"
+          className="text-sm text-accent hover:underline underline-offset-4 mb-6"
         >
-          {howOpen ? "[ - ] Hide" : "[ + ] How this works"}
+          {howOpen ? "Hide how this works" : "How this works"}
         </button>
         {howOpen && (
           <div className="border border-border bg-surface p-4 mb-8 font-mono text-xs text-text-dim space-y-2">
@@ -138,7 +134,7 @@ export default function AuditViewerPage() {
           {hasData && (
             <button
               onClick={clearAll}
-              className="inline-flex items-center gap-2 px-3 py-2 border border-border text-text-dim font-mono text-xs uppercase tracking-wider hover:border-accent-rust hover:text-accent-rust transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-border text-text-dim text-xs hover:border-accent-rust hover:text-accent-rust transition-colors"
             >
               <Trash2 size={12} /> Clear
             </button>
@@ -151,7 +147,7 @@ export default function AuditViewerPage() {
 
         {errors.length > 0 && (
           <div className="border border-status-warning border-l-4 bg-surface p-3 mb-6">
-            <p className="font-mono text-xs text-status-warning uppercase tracking-wider mb-2">
+            <p className="text-xs text-status-warning mb-2">
               Parse errors
             </p>
             <ul className="font-mono text-xs text-text-dim space-y-1">
@@ -167,22 +163,22 @@ export default function AuditViewerPage() {
         {hasData ? (
           <div className="space-y-10">
             <section>
-              <p className="font-mono text-xs text-text-mute uppercase tracking-wider mb-3">
-                {"// FINDINGS SUMMARY"}
+              <p className="text-xs text-text-mute mb-3">
+                Findings summary
               </p>
               <FindingsSummary hosts={displayed} />
             </section>
 
             <section>
-              <p className="font-mono text-xs text-text-mute uppercase tracking-wider mb-3">
-                {"// FINDINGS"}
+              <p className="text-xs text-text-mute mb-3">
+                Findings
               </p>
               <FindingsList hosts={displayed} />
             </section>
 
             <section>
-              <p className="font-mono text-xs text-text-mute uppercase tracking-wider mb-3">
-                {"// HOSTS"} <span className="text-text">[{displayed.length}]</span>
+              <p className="text-xs text-text-mute mb-3">
+                Hosts <span className="text-text">[{displayed.length}]</span>
               </p>
               <div className="space-y-3">
                 {displayed.map((h) => (
@@ -193,8 +189,8 @@ export default function AuditViewerPage() {
           </div>
         ) : (
           <div className="border border-border bg-surface p-6 mb-10">
-            <p className="font-mono text-xs text-text-mute uppercase tracking-wider mb-2">
-              {"// EMPTY"}
+            <p className="text-xs text-text-mute mb-2">
+              Empty
             </p>
             <p className="text-text-dim mb-4">
               No data loaded. Drop inventory + workload JSONs above, or load the demo data to see a populated dashboard.
@@ -204,8 +200,8 @@ export default function AuditViewerPage() {
         )}
 
         <section className="mt-16 border-t border-border pt-8">
-          <p className="font-mono text-xs text-text-mute uppercase tracking-wider mb-3">
-            {"// DOWNLOAD COLLECTORS"}
+          <p className="text-xs text-text-mute mb-3">
+            Download collectors
           </p>
           <p className="text-text-dim mb-4">
             Run these scripts on a Windows server with local admin. They write a JSON file you can
@@ -215,14 +211,14 @@ export default function AuditViewerPage() {
             <a
               href="/tools/audit-viewer/collect-server-inventory.ps1"
               download
-              className="inline-flex items-center gap-2 px-3 py-2 border border-border bg-surface text-text font-mono text-xs uppercase tracking-wider hover:border-accent-olive hover:text-accent-olive transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-border bg-surface text-text text-xs hover:border-accent hover:text-accent transition-colors"
             >
               <Download size={12} /> collect-server-inventory.ps1
             </a>
             <a
               href="/tools/audit-viewer/collect-workload-profile.ps1"
               download
-              className="inline-flex items-center gap-2 px-3 py-2 border border-border bg-surface text-text font-mono text-xs uppercase tracking-wider hover:border-accent-olive hover:text-accent-olive transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-border bg-surface text-text text-xs hover:border-accent hover:text-accent transition-colors"
             >
               <Download size={12} /> collect-workload-profile.ps1
             </a>

@@ -278,11 +278,11 @@ export const projects = [
     github_repo:  "BLS-Website",
     status:       "active",
     language:     "TypeScript",
-    short_desc:   "This portfolio — cinematic Next.js 14 site with space nebula aesthetics, persona gate, and live GitHub integration.",
-    long_desc:    "Next.js 14 App Router portfolio with tsParticles nebula background, custom canvas galaxy cursor, persona gate (recruiter / engineer / architect), live GitHub projects API, and Cloudflare Pages deployment.",
+    short_desc:   "This site. Next.js 15 on Cloudflare, with live GitHub data, written case studies and an in-browser audit viewer.",
+    long_desc:    "Next.js 15 App Router site with a token-based design system, live GitHub projects API, markdown case studies, a client-side Estate Audit Viewer, and Cloudflare deployment.",
     why_built:    "A portfolio that demonstrates frontend engineering, not just a PDF resume.",
     would_change: "Would add E2E tests with Playwright.",
-    tags:         ["Next.js", "TypeScript", "Tailwind", "Cloudflare", "tsParticles"],
+    tags:         ["Next.js", "TypeScript", "Tailwind", "Cloudflare"],
   },
 ];
 

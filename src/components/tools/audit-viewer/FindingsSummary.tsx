@@ -8,12 +8,12 @@ interface CounterProps {
 
 function Counter({ label, count, tone }: CounterProps) {
   const colour =
-    tone === "blocker" ? "border-l-status-blocker text-status-blocker"
-    : tone === "warning" ? "border-l-status-warning text-status-warning"
-    :                       "border-l-status-info text-status-info";
+    tone === "blocker" ? "bg-status-blocker/10 text-status-blocker"
+    : tone === "warning" ? "bg-status-warning/10 text-status-warning"
+    :                       "bg-status-info/10 text-status-info";
   return (
     <div className={`border border-border bg-surface p-5 border-l-4 ${colour}`}>
-      <p className="font-mono text-xs text-text-mute uppercase tracking-wider mb-2">
+      <p className="text-xs text-text-mute mb-2">
         {label}
       </p>
       <p className="font-mono text-3xl">{count}</p>
