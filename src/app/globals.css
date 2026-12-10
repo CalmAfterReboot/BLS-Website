@@ -52,10 +52,16 @@ html, body {
   overflow-x: hidden;
 }
 
-/* Hide native cursor on non-touch devices */
+/* Native cursor is hidden ONLY once GalaxyCursor confirms it is drawing
+   (it sets html.custom-cursor-active after a real mouse move). If the script
+   is slow, fails, is skipped for reduced motion, or the pointer leaves the
+   window, the class is absent and the native cursor stays visible.
+   Text fields keep the native I-beam. */
 @media (hover: hover) and (pointer: fine) {
-  body { cursor: none; }
-  a, button, [role="button"], input, textarea { cursor: none; }
+  html.custom-cursor-active body,
+  html.custom-cursor-active a,
+  html.custom-cursor-active button,
+  html.custom-cursor-active [role="button"] { cursor: none; }
 }
 
 ::selection {
