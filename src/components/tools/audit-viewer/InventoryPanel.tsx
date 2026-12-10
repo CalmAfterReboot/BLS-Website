@@ -5,7 +5,7 @@ interface RowProps { label: string; value: unknown; }
 function Row({ label, value }: RowProps) {
   return (
     <div className="grid grid-cols-[10rem_1fr] gap-2 border-b border-border py-1.5 last:border-b-0">
-      <dt className="font-mono text-xs text-text-mute uppercase tracking-wider">{label}</dt>
+      <dt className="text-xs text-text-mute">{label}</dt>
       <dd className="font-mono text-xs text-text-dim break-words">
         {value === null || value === undefined || value === ""
           ? "—"
@@ -31,7 +31,7 @@ export function InventoryPanel({ doc }: { doc: InventoryDoc }) {
   return (
     <div className="space-y-6">
       <section>
-        <h4 className="font-mono text-xs text-accent-olive uppercase tracking-wider mb-2">
+        <h4 className="text-xs text-accent mb-2">
           OS
         </h4>
         <dl>
@@ -44,7 +44,7 @@ export function InventoryPanel({ doc }: { doc: InventoryDoc }) {
       </section>
 
       <section>
-        <h4 className="font-mono text-xs text-accent-olive uppercase tracking-wider mb-2">
+        <h4 className="text-xs text-accent mb-2">
           Hardware
         </h4>
         <dl>
@@ -59,12 +59,12 @@ export function InventoryPanel({ doc }: { doc: InventoryDoc }) {
       </section>
 
       <section>
-        <h4 className="font-mono text-xs text-accent-olive uppercase tracking-wider mb-2">
+        <h4 className="text-xs text-accent mb-2">
           Volumes
         </h4>
         <div className="border border-border">
           <table className="w-full font-mono text-xs">
-            <thead className="bg-surface-2 text-text-mute uppercase tracking-wider">
+            <thead className="bg-surface-2 text-text-mute">
               <tr>
                 <th className="text-left px-2 py-1">Drive</th>
                 <th className="text-left px-2 py-1">Label</th>
@@ -92,7 +92,7 @@ export function InventoryPanel({ doc }: { doc: InventoryDoc }) {
       </section>
 
       <section>
-        <h4 className="font-mono text-xs text-accent-olive uppercase tracking-wider mb-2">
+        <h4 className="text-xs text-accent mb-2">
           Network
         </h4>
         <dl>
@@ -102,7 +102,7 @@ export function InventoryPanel({ doc }: { doc: InventoryDoc }) {
         <div className="mt-2 space-y-2">
           {adapters.map((a, i) => (
             <div key={i} className="border border-border bg-surface p-3">
-              <p className="font-mono text-xs text-text-dim uppercase tracking-wider mb-1">
+              <p className="text-xs text-text-dim mb-1">
                 {String(a.Description ?? "Adapter")}
               </p>
               <p className="font-mono text-xs text-text-mute">MAC: {String(a.MACAddress ?? "")}</p>

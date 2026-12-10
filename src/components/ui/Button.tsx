@@ -49,7 +49,7 @@ export function Button({
       <motion.a
         href={href}
         download={download}
-        data-cursor="hover"
+       
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         className={cn(base, variants[variant], className)}
@@ -63,7 +63,7 @@ export function Button({
   return (
     <motion.button
       onClick={onClick}
-      data-cursor="hover"
+     
       whileHover={{ scale: 1.02 }}
       whileTap={{ scale: 0.98 }}
       className={cn(base, variants[variant], className)}

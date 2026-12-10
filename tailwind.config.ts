@@ -1,5 +1,9 @@
 import type { Config } from "tailwindcss";
 
+// Blue Layer Systems design tokens. Values live in globals.css as CSS custom
+// properties so components, inline styles and Tailwind classes share one source.
+const v = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   darkMode: "class",
@@ -8,49 +12,45 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
-        // legacy aliases retained for any not-yet-migrated components
+        // legacy aliases
         display: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
-        body:    ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
+        body: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       colors: {
-        // Military / tactical palette
-        base:      "#0a0a0b",
-        surface:   "#14151a",
-        "surface-2": "#1c1e26",
-        border:    "#2a2d3a",
+        base: v("c-base"),
+        surface: v("c-surface"),
+        "surface-2": v("c-surface-2"),
+        border: v("c-border"),
         text: {
-          DEFAULT: "#e6e6e1",
-          dim:     "#9b9c97",
-          mute:    "#6a6b67",
+          DEFAULT: v("c-text"),
+          dim: v("c-text-dim"),
+          mute: v("c-text-mute"),
         },
         accent: {
-          olive:    "#7a8450",
-          "olive-dim": "#555c38",
-          amber:    "#c08a3e",
-          rust:     "#a14b3a",
-          steel:    "#4a5568",
+          DEFAULT: v("c-accent"),
+          strong: v("c-accent-strong"),
+          soft: v("c-accent-soft"),
+          // legacy names, mapped onto the new palette
+          olive: v("c-accent"),
+          "olive-dim": v("c-accent-soft"),
+          amber: v("c-warn"),
+          rust: v("c-blocker"),
+          steel: v("c-info"),
         },
         status: {
-          blocker: "#a14b3a",
-          warning: "#c08a3e",
-          info:    "#4a5568",
-          ok:      "#7a8450",
+          blocker: v("c-blocker"),
+          warning: v("c-warn"),
+          info: v("c-info"),
+          ok: v("c-ok"),
         },
-        // Legacy cosmos/nebula aliases mapped to new tokens so any
-        // not-yet-migrated components still resolve sensibly.
-        cosmos: {
-          void:    "#0a0a0b",
-          deep:    "#14151a",
-          mid:     "#1c1e26",
-          surface: "#14151a",
-        },
-        nebula: {
-          cyan:    "#7a8450",
-          violet:  "#7a8450",
-          gold:    "#c08a3e",
-          rose:    "#a14b3a",
-          green:   "#7a8450",
-        },
+      },
+      fontSize: {
+        // Modular scale (1.25) for headings
+        "display": ["clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem)", { lineHeight: "1.04", letterSpacing: "-0.025em" }],
+        "h2": ["clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem)", { lineHeight: "1.15", letterSpacing: "-0.02em" }],
+      },
+      maxWidth: {
+        prose: "68ch",
       },
     },
   },

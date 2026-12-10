@@ -19,7 +19,7 @@ function Section({
 }) {
   return (
     <section>
-      <h4 className="font-mono text-xs text-accent-olive uppercase tracking-wider mb-2">
+      <h4 className="text-xs text-accent mb-2">
         {title}
         {count !== undefined && (
           <span className="ml-2 text-text-mute">[{count}]</span>
@@ -76,7 +76,7 @@ export function WorkloadPanel({ doc }: { doc: WorkloadDoc }) {
           <div className="space-y-2">
             {iisSites.length > 0 && (
               <div>
-                <p className="font-mono text-[10px] text-text-mute uppercase tracking-wider mb-1">Sites</p>
+                <p className="text-xs text-text-mute mb-1">Sites</p>
                 <ul className="font-mono text-xs text-text-dim space-y-1">
                   {iisSites.map((s, i) => (
                     <li key={i} className="border border-border bg-surface px-2 py-1">
@@ -88,7 +88,7 @@ export function WorkloadPanel({ doc }: { doc: WorkloadDoc }) {
             )}
             {iisPools.length > 0 && (
               <div>
-                <p className="font-mono text-[10px] text-text-mute uppercase tracking-wider mb-1">App pools</p>
+                <p className="text-xs text-text-mute mb-1">App pools</p>
                 <ul className="font-mono text-xs text-text-dim space-y-1">
                   {iisPools.map((p, i) => (
                     <li key={i} className="border border-border bg-surface px-2 py-1">
@@ -109,7 +109,7 @@ export function WorkloadPanel({ doc }: { doc: WorkloadDoc }) {
         ) : (
           <div className="border border-border max-h-64 overflow-y-auto">
             <table className="w-full font-mono text-xs">
-              <thead className="bg-surface-2 text-text-mute uppercase tracking-wider sticky top-0">
+              <thead className="bg-surface-2 text-text-mute sticky top-0">
                 <tr>
                   <th className="text-left px-2 py-1">Name</th>
                   <th className="text-left px-2 py-1">Version</th>

@@ -150,7 +150,7 @@ export function ChatWidget() {
         </AnimatePresence>
 
         <motion.button
-          data-cursor="hover"
+         
           onClick={() => setOpen((v) => !v)}
           aria-label={open ? "Close chat" : "Open BLS Assistant"}
           whileHover={{ scale: 1.08 }}
@@ -234,7 +234,7 @@ export function ChatWidget() {
               </div>
               <button
                 onClick={() => setOpen(false)}
-                data-cursor="hover"
+               
                 className="text-[var(--text-muted)] hover:text-[var(--nebula-cyan)] transition-colors"
               >
                 <X size={14} />
@@ -301,7 +301,7 @@ export function ChatWidget() {
                 <button
                   type="button"
                   disabled={loading || !input.trim()}
-                  data-cursor="hover"
+                 
                   onClick={() => void send()}
                   className="flex-shrink-0 w-9 h-9 flex items-center justify-center border border-[var(--nebula-cyan)] text-[var(--nebula-cyan)] rounded hover:bg-[var(--nebula-cyan)] hover:text-[var(--cosmos-void)] transition-all duration-200 disabled:opacity-40 disabled:pointer-events-none"
                 >

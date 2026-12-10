@@ -17,13 +17,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 function AccessBadge({ access }: { access: PlatformAccess }) {
   const cfg =
     access === "PIN"
-      ? { label: "ONE-TIME PIN", colour: "border-l-status-info text-status-info" }
-      : { label: "OPERATOR MFA", colour: "border-l-status-warning text-status-warning" };
+      ? { label: "One-time PIN", colour: "bg-status-info/10 text-status-info" }
+      : { label: "Operator MFA", colour: "bg-status-warning/10 text-status-warning" };
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 border border-border ${cfg.colour} border-l-2 font-mono text-[10px] uppercase tracking-wider whitespace-nowrap`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-full ${cfg.colour} text-xs font-medium whitespace-nowrap`}
     >
-      [ {cfg.label} ]
+      {cfg.label}
     </span>
   );
 }
@@ -36,25 +36,19 @@ export default async function PlatformDetailPage({ params }: { params: Promise<{
   const { name, tagline, url, access, accessNote, detail, tech, Icon } = platform;
 
   return (
-    <div className="min-h-screen pt-20 pb-24 px-6 lg:px-8">
+    <div className="min-h-screen pt-28 pb-24 px-6 lg:px-8">
       <div className="max-w-3xl mx-auto">
         <Link
           href="/platform"
-          className="inline-flex items-center gap-1 font-mono text-xs text-text-mute hover:text-accent-olive transition-colors uppercase tracking-wider mb-8"
+          className="inline-flex items-center gap-1 text-sm text-text-mute hover:text-text transition-colors mb-8"
         >
           <ArrowLeft size={12} /> All platforms
         </Link>
 
-        <header className="border-t border-b border-border py-2 mb-10">
-          <p className="font-mono text-xs text-accent-olive tracking-widest uppercase">
-            {"// PLATFORM"}
-          </p>
-        </header>
-
         <div className="flex items-start justify-between gap-4 mb-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Icon size={22} className="text-accent-olive flex-shrink-0" />
-            <h1 className="font-sans font-semibold text-4xl text-text">{name}</h1>
+            <Icon size={22} className="text-accent flex-shrink-0" />
+            <h1 className="font-semibold text-4xl tracking-tight text-text">{name}</h1>
           </div>
           <div className="pt-2">
             <AccessBadge access={access} />
@@ -67,20 +61,20 @@ export default async function PlatformDetailPage({ params }: { params: Promise<{
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          data-cursor="hover"
-          className="group flex items-center justify-between border border-border border-l-2 border-l-accent-olive bg-surface p-4 mb-3 hover:border-accent-olive transition-colors"
+         
+          className="group flex items-center justify-between border border-border border-l-2 border-l-accent bg-surface p-4 mb-3 hover:border-accent transition-colors"
         >
           <div className="min-w-0">
-            <p className="font-mono text-xs uppercase tracking-wider text-text mb-1">
+            <p className="text-xs text-text mb-1">
               Open &amp; authenticate
             </p>
-            <p className="font-mono text-[12px] text-accent-olive lowercase tracking-wide break-all">
+            <p className="font-mono text-[12px] text-accent lowercase tracking-wide break-all">
               {url.replace("https://", "")}
             </p>
           </div>
           <ArrowUpRight
             size={18}
-            className="text-text-mute group-hover:text-accent-olive transition-colors flex-shrink-0 ml-3"
+            className="text-text-mute group-hover:text-accent transition-colors flex-shrink-0 ml-3"
           />
         </a>
 
@@ -101,14 +95,14 @@ export default async function PlatformDetailPage({ params }: { params: Promise<{
 
         {/* Stack */}
         <div className="border-t border-border pt-5">
-          <p className="font-mono text-[10px] uppercase tracking-wider text-text-mute mb-2">
+          <p className="text-xs text-text-mute mb-2">
             Stack
           </p>
           <div className="flex flex-wrap gap-1.5">
             {tech.map((t) => (
               <span
                 key={t}
-                className="px-1.5 py-0.5 border border-border font-mono text-[10px] text-text-dim uppercase tracking-wider"
+                className="rounded px-1.5 py-0.5 bg-surface-2 font-mono text-[11px] text-text-dim"
               >
                 {t}
               </span>

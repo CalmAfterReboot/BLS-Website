@@ -25,22 +25,16 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
   const body = study.body.replace(/^#\s+.*\n+/, "");
 
   return (
-    <div className="min-h-screen pt-20 pb-24 px-6 lg:px-8">
+    <div className="min-h-screen pt-28 pb-24 px-6 lg:px-8">
       <div className="max-w-3xl mx-auto">
         <Link
           href="/case-studies"
-          className="inline-flex items-center gap-1 font-mono text-xs text-text-mute hover:text-accent-olive transition-colors uppercase tracking-wider mb-8"
+          className="inline-flex items-center gap-1 text-sm text-text-mute hover:text-text transition-colors mb-8"
         >
           <ArrowLeft size={12} /> Back to case studies
         </Link>
 
-        <header className="border-t border-b border-border py-2 mb-8">
-          <p className="font-mono text-xs text-accent-olive tracking-widest uppercase">
-            {"// CASE STUDY — FIELD REPORT"}
-          </p>
-        </header>
-
-        <h1 className="font-sans font-semibold text-3xl sm:text-4xl text-text mb-4 leading-tight">
+        <h1 className="font-semibold text-3xl sm:text-4xl tracking-tight text-text mb-4 leading-tight">
           {study.meta.title}
         </h1>
         <p className="text-text-dim mb-10">{study.meta.intro}</p>
@@ -50,7 +44,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
         <footer className="mt-16 border-t border-border pt-6">
           <Link
             href="/case-studies"
-            className="inline-flex items-center gap-1 font-mono text-xs text-text-mute hover:text-accent-olive transition-colors uppercase tracking-wider"
+            className="inline-flex items-center gap-1 text-sm text-text-mute hover:text-text transition-colors"
           >
             <ArrowLeft size={12} /> All case studies
           </Link>

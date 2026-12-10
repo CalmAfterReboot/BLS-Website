@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "motion/react";
-import { useInView } from "react-intersection-observer";
-import { Send, Github, Linkedin, Mail } from "lucide-react";
-import { slideUp, staggerContainer } from "@/lib/motion-variants";
+import { Github, Linkedin, Mail } from "lucide-react";
+import { identity } from "@/config/bls.config";
+import { Section, SectionHeader } from "@/components/sections/SectionHeader";
+
+type Status = "idle" | "sending" | "sent" | "error";
+
+const field =
+  "w-full rounded-md bg-surface border border-border px-4 py-3 text-text placeholder:text-text-mute focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 transition-colors";
 
 export function Contact() {
-  const { ref, inView } = useInView({ threshold: 0.1, triggerOnce: true });
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [status, setStatus] = useState<Status>("idle");
   const [form, setForm] = useState({ name: "", email: "", message: "" });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -31,174 +34,116 @@ export function Contact() {
     }
   };
 
-  const socials = [
-    {
-      label: "GitHub",
-      href: "https://github.com/CalmAfterReboot",
-      Icon: Github,
-      color: "#7B4FFF",
-    },
-    {
-      label: "LinkedIn",
-      href: "https://linkedin.com/in/mihaiferencz",
-      Icon: Linkedin,
-      color: "#00D4FF",
-    },
-    {
-      label: "Email",
-      href: "mailto:mihai.ferencz@bluelayersystems.com",
-      Icon: Mail,
-      color: "#FFB347",
-    },
+  const links = [
+    { label: "Email", value: identity.email, href: `mailto:${identity.email}`, Icon: Mail },
+    { label: "LinkedIn", value: identity.linkedin_handle, href: identity.linkedin, Icon: Linkedin },
+    { label: "GitHub", value: identity.github_handle, href: identity.github, Icon: Github },
   ];
 
   return (
-    <section id="contact" className="py-24 px-6 lg:px-8" ref={ref}>
-      <div className="max-w-7xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7 }}
-          className="mb-12"
-        >
-          <p className="font-mono text-xs tracking-[0.3em] text-[var(--nebula-rose)] mb-3">
-            06 // CONTACT
-          </p>
-          <h2 className="font-display text-4xl lg:text-5xl tracking-wider mb-4">
-            OPEN CHANNEL
-          </h2>
-          <p className="font-body text-[var(--text-secondary)] max-w-xl">
-            Available for cloud engineering roles, infrastructure consultancy, or just a good
-            conversation about platform engineering.
-          </p>
-        </motion.div>
+    <Section id="contact">
+      <SectionHeader id="contact" title="Get in touch">
+        Hiring for a cloud, platform or infrastructure role, or need a hand with an estate?
+        Send a note and I will reply by email.
+      </SectionHeader>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          {/* Left — form */}
-          <motion.form
-            onSubmit={handleSubmit}
-            variants={staggerContainer(0.08)}
-            initial="hidden"
-            animate={inView ? "visible" : "hidden"}
-            className="space-y-5"
-          >
-            {[
-              { id: "name", label: "NAME", type: "text", placeholder: "Your name" },
-              { id: "email", label: "EMAIL", type: "email", placeholder: "your@email.com" },
-            ].map(({ id, label, type, placeholder }) => (
-              <motion.div key={id} variants={slideUp}>
-                <label className="block font-mono text-xs tracking-widest text-[var(--text-muted)] mb-2">
-                  {label}
-                </label>
-                <input
-                  type={type}
-                  required
-                  placeholder={placeholder}
-                  value={form[id as keyof typeof form]}
-                  onChange={(e) => setForm((f) => ({ ...f, [id]: e.target.value }))}
-                  className="w-full bg-[var(--cosmos-deep)] border border-[var(--border-subtle)] rounded px-4 py-3 font-body text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--nebula-cyan)] transition-colors"
-                />
-              </motion.div>
-            ))}
-
-            <motion.div variants={slideUp}>
-              <label className="block font-mono text-xs tracking-widest text-[var(--text-muted)] mb-2">
-                MESSAGE
-              </label>
-              <textarea
+      <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-5 gap-10">
+        <form onSubmit={handleSubmit} className="md:col-span-3 space-y-5" >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label htmlFor="contact-name" className="block text-sm text-text-dim mb-2">Name</label>
+              <input
+                id="contact-name"
+                type="text"
+                autoComplete="name"
                 required
-                rows={5}
-                placeholder="Tell me about the role or project…"
-                value={form.message}
-                onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
-                className="w-full bg-[var(--cosmos-deep)] border border-[var(--border-subtle)] rounded px-4 py-3 font-body text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--nebula-cyan)] transition-colors resize-none"
+                value={form.name}
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                className={field}
               />
-            </motion.div>
-
-            <motion.div variants={slideUp}>
-              <button
-                type="submit"
-                disabled={status === "sending" || status === "sent"}
-                data-cursor="hover"
-                className="inline-flex items-center gap-2 px-6 py-3 border border-[var(--nebula-cyan)] text-[var(--nebula-cyan)] font-mono text-sm tracking-wider hover:bg-[var(--nebula-cyan)] hover:text-[var(--cosmos-void)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Send size={14} />
-                {status === "sending"
-                  ? "TRANSMITTING…"
-                  : status === "sent"
-                    ? "SENT ✓"
-                    : status === "error"
-                      ? "RETRY"
-                      : "TRANSMIT"}
-              </button>
-              {status === "error" && (
-                <p className="mt-2 font-mono text-xs text-[var(--nebula-rose)]">
-                  Transmission failed. Try email directly.
-                </p>
-              )}
-            </motion.div>
-          </motion.form>
-
-          {/* Right — socials + info */}
-          <motion.div
-            variants={staggerContainer(0.1, 0.2)}
-            initial="hidden"
-            animate={inView ? "visible" : "hidden"}
-            className="space-y-8"
-          >
-            {/* Socials */}
-            <div className="space-y-4">
-              {socials.map(({ label, href, Icon, color }) => (
-                <motion.a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-cursor="hover"
-                  variants={slideUp}
-                  whileHover={{ x: 6 }}
-                  className="flex items-center gap-4 group"
-                >
-                  <div
-                    className="w-10 h-10 rounded-lg border flex items-center justify-center transition-all duration-300 group-hover:shadow-glow-cyan"
-                    style={{
-                      borderColor: `${color}40`,
-                      background: `${color}10`,
-                    }}
-                  >
-                    <Icon size={16} style={{ color }} />
-                  </div>
-                  <div>
-                    <p className="font-mono text-sm tracking-wider" style={{ color }}>
-                      {label.toUpperCase()}
-                    </p>
-                    <p className="font-body text-xs text-[var(--text-muted)]">
-                      {href.replace("https://", "").replace("mailto:", "")}
-                    </p>
-                  </div>
-                </motion.a>
-              ))}
             </div>
+            <div>
+              <label htmlFor="contact-email" className="block text-sm text-text-dim mb-2">Email</label>
+              <input
+                id="contact-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={form.email}
+                onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                className={field}
+              />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="contact-message" className="block text-sm text-text-dim mb-2">Message</label>
+            <textarea
+              id="contact-message"
+              required
+              rows={6}
+              placeholder="The role, the project, or the problem"
+              value={form.message}
+              onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
+              className={`${field} resize-y`}
+            />
+          </div>
 
-            {/* Quick info */}
-            <motion.div
-              variants={slideUp}
-              className="border border-[var(--border-subtle)] rounded-lg p-6 space-y-3 font-mono text-xs"
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="submit"
+              disabled={status === "sending"}
+              className="inline-flex items-center px-5 py-3 rounded-md bg-accent text-base font-medium hover:bg-accent-strong transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {[
-                ["LOCATION",     "Carlisle, UK"],
-                ["MODE",         "Remote · Hybrid · On-site"],
-                ["RIGHT TO WORK","Full UK"],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between">
-                  <span className="text-[var(--text-muted)] tracking-wider">{k}</span>
-                  <span className="text-[var(--text-primary)]">{v}</span>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
+              {status === "sending" ? "Sending…" : "Send message"}
+            </button>
+            <p role="status" aria-live="polite" className="text-sm">
+              {status === "sent" && <span className="text-status-ok">Message sent. I will reply by email.</span>}
+              {status === "error" && (
+                <span className="text-status-blocker">
+                  The message did not send. Try again, or email{" "}
+                  <a href={`mailto:${identity.email}`} className="underline underline-offset-4">{identity.email}</a>.
+                </span>
+              )}
+            </p>
+          </div>
+        </form>
+
+        <div className="md:col-span-2 space-y-8">
+          <ul className="space-y-4">
+            {links.map(({ label, value, href, Icon }) => (
+              <li key={label}>
+                <a
+                  href={href}
+                  target={href.startsWith("mailto:") ? undefined : "_blank"}
+                  rel="noopener noreferrer"
+                  className="group flex items-start gap-3"
+                >
+                  <Icon size={18} aria-hidden="true" className="mt-0.5 text-text-mute group-hover:text-accent transition-colors" />
+                  <span>
+                    <span className="block text-sm text-text-mute">{label}</span>
+                    <span className="block text-text group-hover:text-accent-strong transition-colors break-words">{value}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          <dl className="space-y-3 text-sm border-t border-border pt-6">
+            <div className="flex justify-between gap-4">
+              <dt className="text-text-mute">Location</dt>
+              <dd className="text-text text-right">{identity.location}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-text-mute">Working pattern</dt>
+              <dd className="text-text text-right">Remote or hybrid</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-text-mute">Right to work</dt>
+              <dd className="text-text text-right">Full UK</dd>
+            </div>
+          </dl>
         </div>
       </div>
-    </section>
+    </Section>
   );
 }

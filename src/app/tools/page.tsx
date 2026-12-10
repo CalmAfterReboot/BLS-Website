@@ -29,36 +29,30 @@ const TOOLS: Tool[] = [
 
 function StatusBadge({ status }: { status: Tool["status"] }) {
   const colour =
-    status === "STABLE"  ? "border-l-status-ok text-status-ok"
-    : status === "BETA"   ? "border-l-status-warning text-status-warning"
-    :                       "border-l-status-info text-status-info";
+    status === "STABLE"  ? "bg-status-ok/10 text-status-ok"
+    : status === "BETA"   ? "bg-status-warning/10 text-status-warning"
+    :                       "bg-status-info/10 text-status-info";
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 border border-border ${colour} border-l-2 font-mono text-[10px] uppercase tracking-wider`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-full ${colour} text-xs font-medium`}
     >
-      [ {status} ]
+      {status.charAt(0) + status.slice(1).toLowerCase()}
     </span>
   );
 }
 
 export default function ToolsIndexPage() {
   return (
-    <div className="min-h-screen pt-20 pb-24 px-6 lg:px-8">
+    <div className="min-h-screen pt-28 pb-24 px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
         <Link
           href="/"
-          className="inline-flex items-center gap-1 font-mono text-xs text-text-mute hover:text-accent-olive transition-colors uppercase tracking-wider mb-8"
+          className="inline-flex items-center gap-1 text-sm text-text-mute hover:text-text transition-colors mb-8"
         >
           <ArrowLeft size={12} /> Home
         </Link>
 
-        <header className="border-t border-b border-border py-2 mb-10">
-          <p className="font-mono text-xs text-accent-olive tracking-widest uppercase">
-            {"// TOOLS — INTERNAL UTILITIES"}
-          </p>
-        </header>
-
-        <h1 className="font-sans font-semibold text-4xl text-text mb-4">Tools</h1>
+        <h1 className="font-semibold text-4xl tracking-tight text-text mb-4">Tools</h1>
         <p className="text-text-dim max-w-2xl mb-12">
           Browser-side utilities I&apos;ve built for production work. No upload, no persistence,
           source-readable.
@@ -69,8 +63,8 @@ export default function ToolsIndexPage() {
             <Link
               key={tool.slug}
               href={tool.href}
-              data-cursor="hover"
-              className="group block border border-border bg-surface p-5 hover:border-accent-olive transition-colors"
+             
+              className="group block rounded-lg border border-border bg-surface p-6 hover:border-text-mute/60 transition-colors"
             >
               <div className="flex items-start justify-between mb-3 gap-3">
                 <div className="flex items-center gap-2 min-w-0">
@@ -88,13 +82,13 @@ export default function ToolsIndexPage() {
                 {tool.tech.map((t) => (
                   <span
                     key={t}
-                    className="px-1.5 py-0.5 border border-border font-mono text-[10px] text-text-dim uppercase tracking-wider"
+                    className="rounded px-1.5 py-0.5 bg-surface-2 font-mono text-[11px] text-text-dim"
                   >
                     {t}
                   </span>
                 ))}
               </div>
-              <span className="inline-flex items-center gap-1 font-mono text-xs text-text-mute group-hover:text-accent-olive transition-colors uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1 text-xs text-text-mute group-hover:text-accent transition-colors">
                 Open tool <ArrowRight size={11} />
               </span>
             </Link>
