@@ -1,9 +1,13 @@
 # School Onboarding Runbook
 
 **Context:** Repeatable convergence pattern for onboarding a new school into a Multi-Academy Trust — turning each inherited estate into one secure, cloud-authoritative end state.
+
 **Pattern:** Multi-Academy Trust — Estate Convergence (Entra-authoritative, Intune-managed, cloud-native end state)
-**Owner:** TechOps / Platform Engineering
+
+**Nature:** A generic, reusable pattern. It describes no specific trust, school or estate.
+
 **Status:** Living document — v2.0, updated after every onboarding (lessons learned feed back in)
+
 **Facts verified:** May 2026 (time-sensitive vendor timelines and statutory guidance versions are dated inline — re-verify against the sources in the References section before relying on them)
 
 ---

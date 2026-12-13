@@ -15,6 +15,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: "case-studies", label: "Case studies", href: "/case-studies" },
+  { id: "methods",      label: "Methods",      href: "/methods" },
   { id: "projects",     label: "Projects",     href: "/projects" },
   { id: "platform",     label: "Platform",     href: "/platform" },
   { id: "tools",        label: "Tools",        href: "/tools" },
@@ -53,17 +54,17 @@ export function NavBar() {
       >
         <Link href="/" className="flex items-center gap-2.5 text-text">
           <LayerMark />
-          <span className="font-medium tracking-tight">Blue Layer Systems</span>
+          <span className="font-medium tracking-tight whitespace-nowrap">Blue Layer Systems</span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-1">
+        <div className="hidden lg:flex items-center gap-1">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.id}
               href={item.href}
               aria-current={isActive(item) ? "page" : undefined}
               className={cn(
-                "px-3 py-2 rounded-md text-sm transition-colors",
+                "px-3 py-2 rounded-md text-sm whitespace-nowrap transition-colors",
                 isActive(item) ? "text-text bg-surface-2" : "text-text-dim hover:text-text"
               )}
             >
@@ -72,7 +73,7 @@ export function NavBar() {
           ))}
           <Link
             href="/contact"
-            className="ml-3 px-4 py-2 rounded-md text-sm font-medium bg-accent text-base hover:bg-accent-strong transition-colors"
+            className="ml-3 px-4 py-2 rounded-md text-sm font-medium whitespace-nowrap bg-accent text-base hover:bg-accent-strong transition-colors"
           >
             Get in touch
           </Link>
@@ -81,7 +82,7 @@ export function NavBar() {
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
-          className="md:hidden -mr-2 p-2 text-text"
+          className="lg:hidden -mr-2 p-2 text-text"
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
           aria-controls="mobile-menu"
@@ -91,7 +92,7 @@ export function NavBar() {
       </nav>
 
       {mobileOpen && (
-        <div id="mobile-menu" className="md:hidden border-t border-border">
+        <div id="mobile-menu" className="lg:hidden border-t border-border">
           <div className="flex flex-col px-6 py-4 gap-1">
             {[...NAV_ITEMS, { id: "contact", label: "Get in touch", href: "/contact" }].map((item) => (
               <Link
