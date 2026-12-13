@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { listMethods, type MethodMeta } from "@/lib/methods";
-import { Section, SectionHeader } from "@/components/sections/SectionHeader";
+import type { MethodMeta } from "@/lib/methods";
 
 export function MethodList({ methods }: { methods: MethodMeta[] }) {
   return (
@@ -28,30 +27,5 @@ export function MethodList({ methods }: { methods: MethodMeta[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-export function Methods() {
-  const methods = listMethods();
-  if (methods.length === 0) return null;
-
-  return (
-    <Section id="methods">
-      <SectionHeader
-        id="methods"
-        title="Methods"
-        action={
-          <Link href="/methods" className="text-sm text-accent hover:text-accent-strong underline underline-offset-4 decoration-accent/40">
-            All methods
-          </Link>
-        }
-      >
-        Ways of working I use, credited to the people who created them, with the trade-offs
-        stated plainly.
-      </SectionHeader>
-      <div className="lg:col-span-8">
-        <MethodList methods={methods} />
-      </div>
-    </Section>
   );
 }

@@ -33,7 +33,7 @@ export function Hero() {
               Read the case studies
             </Link>
             <Link
-              href="/#contact"
+              href="/contact"
               className="inline-flex items-center px-5 py-3 rounded-md border border-border text-text hover:border-text-mute hover:bg-surface transition-colors"
             >
               Get in touch

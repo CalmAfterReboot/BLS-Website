@@ -4,7 +4,7 @@ import { Section, SectionHeader } from "@/components/sections/SectionHeader";
 import { CaseStudyList } from "@/components/sections/CaseStudyList";
 
 export function CaseStudies() {
-  const studies = listCaseStudies();
+  const studies = listCaseStudies().slice(0, 3);
 
   return (
     <Section id="case-studies">
@@ -13,7 +13,7 @@ export function CaseStudies() {
         title="Case studies"
         action={
           <Link href="/case-studies" className="text-sm text-accent hover:text-accent-strong underline underline-offset-4 decoration-accent/40">
-            All case studies
+            See all case studies
           </Link>
         }
       >
