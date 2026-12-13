@@ -4,7 +4,8 @@ const isDev = process.env.NODE_ENV !== "production";
 
 // Content-Security-Policy tuned to what this site actually loads:
 // - next/font self-hosts fonts (same-origin) → font-src 'self'
-// - the browser only calls out to the chat Worker (*.workers.dev) → connect-src
+// - the browser only calls out to the chat Worker (*.workers.dev) and, from
+//   the /keystatic editor, the GitHub API → connect-src
 // - GitHub avatars are the only remote images → img-src
 // - 'unsafe-inline' is required for Next's streaming bootstrap script and the
 //   app's inline style attributes; 'unsafe-eval' is added in dev only (HMR).
@@ -14,7 +15,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://avatars.githubusercontent.com https://raw.githubusercontent.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.workers.dev",
+  "connect-src 'self' https://*.workers.dev https://api.github.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
