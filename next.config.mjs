@@ -17,7 +17,9 @@ const csp = [
   "connect-src 'self' https://*.workers.dev",
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // OAuth sign-in for the members area posts to /vip/sign-in, which redirects
+  // to the provider; browsers apply form-action to that redirect.
+  "form-action 'self' https://github.com https://gitlab.com",
   "object-src 'none'",
   "upgrade-insecure-requests",
 ].join("; ");
