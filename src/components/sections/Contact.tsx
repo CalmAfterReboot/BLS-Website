@@ -3,14 +3,13 @@
 import { useState } from "react";
 import { Github, Linkedin, Mail } from "lucide-react";
 import { identity } from "@/config/bls.config";
-import { Section, SectionHeader } from "@/components/sections/SectionHeader";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
 const field =
   "w-full rounded-md bg-surface border border-border px-4 py-3 text-text placeholder:text-text-mute focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 transition-colors";
 
-export function Contact() {
+export function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [form, setForm] = useState({ name: "", email: "", message: "" });
 
@@ -41,13 +40,8 @@ export function Contact() {
   ];
 
   return (
-    <Section id="contact">
-      <SectionHeader id="contact" title="Get in touch">
-        Hiring for a cloud, platform or infrastructure role, or need a hand with an estate?
-        Send a note and I will reply by email.
-      </SectionHeader>
-
-      <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-5 gap-10">
+    <>
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-10 lg:gap-16">
         <form onSubmit={handleSubmit} className="md:col-span-3 space-y-5" >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
@@ -144,6 +138,6 @@ export function Contact() {
           </dl>
         </div>
       </div>
-    </Section>
+    </>
   );
 }

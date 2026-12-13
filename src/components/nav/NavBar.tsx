@@ -15,9 +15,10 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: "case-studies", label: "Case studies", href: "/case-studies" },
-  { id: "projects",     label: "Projects",     href: "/#projects" },
+  { id: "projects",     label: "Projects",     href: "/projects" },
   { id: "platform",     label: "Platform",     href: "/platform" },
   { id: "tools",        label: "Tools",        href: "/tools" },
+  { id: "about",        label: "About",        href: "/about" },
 ];
 
 export function NavBar() {
@@ -35,7 +36,6 @@ export function NavBar() {
   useEffect(() => setMobileOpen(false), [pathname]);
 
   const isActive = (item: NavItem) =>
-    !item.href.includes("#") &&
     (pathname === item.href || pathname.startsWith(`${item.href}/`));
 
   return (
@@ -71,7 +71,7 @@ export function NavBar() {
             </Link>
           ))}
           <Link
-            href="/#contact"
+            href="/contact"
             className="ml-3 px-4 py-2 rounded-md text-sm font-medium bg-accent text-base hover:bg-accent-strong transition-colors"
           >
             Get in touch
@@ -93,7 +93,7 @@ export function NavBar() {
       {mobileOpen && (
         <div id="mobile-menu" className="md:hidden border-t border-border">
           <div className="flex flex-col px-6 py-4 gap-1">
-            {[...NAV_ITEMS, { id: "contact", label: "Get in touch", href: "/#contact" }].map((item) => (
+            {[...NAV_ITEMS, { id: "contact", label: "Get in touch", href: "/contact" }].map((item) => (
               <Link
                 key={item.id}
                 href={item.href}
