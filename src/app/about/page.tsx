@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { PageShell } from "@/components/layout/PageHeader";
 import { Tag, StatusPill } from "@/components/ui/Tag";
-import { certifications, experience, identity } from "@/config/bls.config";
+import { certifications, experience, features, identity } from "@/config/bls.config";
 
 export const metadata = {
   title: "About",
@@ -30,6 +31,9 @@ const certTone = { passed: "ok", "in-progress": "warning", planned: "info" } as 
 const certLabel = { passed: "Passed", "in-progress": "In progress", planned: "Planned" } as const;
 
 export default function AboutPage() {
+  // Hidden for now: flip features.showAbout in src/config/bls.config.ts to restore.
+  if (!features.showAbout) notFound();
+
   return (
     <PageShell
       title="About"
