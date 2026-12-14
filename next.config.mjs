@@ -38,8 +38,8 @@ const LAB_ORIGIN = process.env.LAB_ORIGIN ?? "https://lab.bluelayersystems.com";
 
 const nextConfig = {
   reactStrictMode: true,
-  // Keeps trailing slashes intact on /lab/ paths; the lab's
-  // relative links need it. Other routes still resolve as before.
+  // Keeps trailing slashes intact on /lab/ paths: the lab's host redirects
+  // /lab/app to /lab/app/, and stripping the slash here would loop.
   skipTrailingSlashRedirect: true,
   images: {
     formats: ["image/avif", "image/webp"],
