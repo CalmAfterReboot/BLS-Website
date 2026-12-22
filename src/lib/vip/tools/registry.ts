@@ -7,7 +7,7 @@
 // - Prefer client-side computation. A tool that makes server-side requests to
 //   user-supplied hosts is an SSRF risk and needs an allow-list.
 // - Never echo secrets or tokens back to the browser.
-// - Server actions must re-check membership with requireMember().
+// - Server actions must re-check membership with requireOwner().
 
 export type ToolStatus = "available" | "planned";
 

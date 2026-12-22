@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:vip:unit": "node --conditions=react-server --test tests/vip/config.test.mts",
+    "test:vip:unit": "node --conditions=react-server --experimental-strip-types --test tests/vip/unit.test.mts",
     "test:vip": "npm run test:vip:unit && node --test --test-concurrency=1 tests/vip/build-and-http.test.mjs"
   },
   "dependencies": {

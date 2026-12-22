@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requireMember } from "@/lib/vip/guard";
+import { requireOwner } from "@/lib/vip/guard";
 import { getTool } from "@/lib/vip/tools/registry";
 import { CidrTool } from "@/components/vip/tools/CidrTool";
 import { Tag } from "@/components/ui/Tag";
@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Subnet calculator" };
 
 export default async function CidrPage() {
-  const check = await requireMember("/vip/tools/cidr");
-  if (check.status !== "member") return null;
+  const check = await requireOwner("/vip/tools/cidr");
+  if (check.status !== "owner") return null;
   const tool = getTool("cidr");
   if (!tool || tool.status !== "available") notFound();
   return (

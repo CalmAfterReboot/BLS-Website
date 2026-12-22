@@ -1,75 +1,77 @@
 # Members area (`/vip`)
 
-A members-only section whose **code** lives in this public repo and whose
-**content** lives in a separate private repo, fetched on the server at request
-time. Nothing private is committed here or baked into the build.
+A private area for the site owner: the full target design walked section by
+section, the defence pack, the course, and any other notes, all editable from
+the site. The **code** lives in this public repo. The **content** lives in the
+private repo `CalmAfterReboot/bls-platform-private` and is read and written on
+the server at request time. Nothing private is committed here or baked into
+the build.
 
 ```
-visitor ──► /vip (middleware: rate limit, no-cookie redirect, no-store)
-              │
-              ▼
-        requireMember()  ── Auth.js session (encrypted JWT cookie)
-              │              + allow-list (VIP_ALLOWED_USERS)
-              ▼
-      ContentProvider ──► private repo  posts/<slug>.md
-      (mock | github | gitlab)    read-only token, server-side only
+browser ──► /vip/* and /api/vip/*   (middleware: no cookie = sign-in or 401; no-store; noindex; rate limit)
+                │
+                ▼
+         requireOwner() / ownerApiStatus()   every page and every write, on the server
+                │    Auth.js session (encrypted JWT cookie, 8 h)
+                │    + numeric GitHub user id must be in VIP_OWNER_GITHUB_IDS (default 61584576)
+                ▼
+         GitHub REST API  ── with the owner's GitHub App user token (inside the encrypted cookie)
+                │              App installed on ONE private repo, Contents read/write, token expires in 8 h
+                ▼
+         bls-platform-private@main   every *.md file; each save is a commit
 ```
+
+## What it does
+
+- `/vip`: the folders and pages in the content repo.
+- `/vip/read/<path>`: one page, with the folder's pages in a sidebar and
+  Previous / Next to walk them in order (files are ordered by name, so number
+  them: `01-…`, `02-…`). YAML front matter is shown as a header.
+- `/vip/edit/<path>`: Markdown editor with preview, Ctrl+S to save, optional
+  change note as the commit message, delete. A save names the version it
+  started from, so a change made elsewhere is never overwritten (you get a
+  conflict message instead).
+- `/vip/new`: new page in any folder; a new folder name creates the folder.
 
 ## Modes
 
-| `VIP_AUTH_MODE` | `VIP_CONTENT_SOURCE` | Result |
-| --- | --- | --- |
-| unset, production | any | Area off (404) |
-| unset, preview/local | unset | Demo: two demo buttons, sample content |
-| `demo` | `github`/`gitlab` | Refused, area off (demo may only front fake content) |
-| `github` or `gitlab` | `github` or `gitlab` | Real sign-in, real private content |
+| Environment | Result |
+| --- | --- |
+| Production, `AUTH_SECRET` + `AUTH_GITHUB_ID` + `AUTH_GITHUB_SECRET` set | GitHub sign-in, real content |
+| Production, any of those missing | Area off (404), footer link hidden |
+| Preview or local, nothing set | Demo: "demo owner" / "demo visitor" buttons, in-memory sample content |
+| `VIP_AUTH_MODE=demo` on production | Refused unless `VIP_ALLOW_DEMO_IN_PRODUCTION=true` |
 
-Any missing secret, unknown value or empty allow-list switches the area off.
+Optional overrides: `VIP_OWNER_GITHUB_IDS`, `VIP_CONTENT_REPO`, `VIP_CONTENT_REF`.
+
+## Going live: the owner's steps (about 10 minutes)
+
+1. **Create a GitHub App** at <https://github.com/settings/apps/new>:
+   - Name: anything unique, e.g. `bls-members-<yourname>`. Homepage: `https://bluelayersystems.com`.
+   - Callback URLs: `https://bluelayersystems.com/api/auth/callback/github` and
+     `https://www.bluelayersystems.com/api/auth/callback/github`.
+   - Leave **Expire user authorization tokens** ticked. Untick **Webhook → Active**.
+   - Repository permissions: **Contents → Read and write**. Nothing else.
+   - Where can it be installed: **Only on this account**. Create.
+   - On the app page: copy the **Client ID**, then **Generate a new client secret** and copy it.
+2. **Install the App**: left menu **Install App** → your account → **Only select
+   repositories** → `bls-platform-private` → Install.
+3. **Vercel** → `bls-website` → Settings → Environment Variables, environment
+   **Production**, each marked **Sensitive**:
+   - `AUTH_GITHUB_ID` = the Client ID
+   - `AUTH_GITHUB_SECRET` = the client secret
+   - `AUTH_SECRET` = 32+ random characters (`openssl rand -base64 33`, or a password manager's generator)
+4. Merge the PR (or redeploy if already merged), open `/vip`, choose
+   **Continue with GitHub**, and approve the App once.
+
+Sign-in on preview URLs won't work with this App (their URLs change). Previews
+run the demo instead.
 
 ## Adding a tool
 
 1. Add an entry to `src/lib/vip/tools/registry.ts`.
-2. Add `src/app/vip/(members)/tools/<id>/page.tsx`; call `requireMember()` first,
-   as the subnet calculator does.
+2. Add `src/app/vip/(members)/tools/<id>/page.tsx`; call `requireOwner()` first.
 3. Prefer client-only logic. Server-side fetches to user-supplied hosts need an
-   allow-list (SSRF). Server actions must call `requireMember()` again.
-
-## Going live: manual steps
-
-None of these are done by the prototype PR.
-
-1. **Private content repo.** Create a private repo (GitHub or GitLab), e.g.
-   `bls-vip-content`, with `posts/<slug>.md`. Front matter:
-   ```
-   ---
-   title: Landing zone guardrails
-   summary: One line for the list
-   date: 2026-12-01
-   layer: Cloud
-   ---
-   ```
-2. **Read-only content token**, scoped to that one repo:
-   - GitHub: fine-grained PAT → *Only select repositories* → that repo →
-     *Contents: Read-only* (nothing else). Set an expiry (90 days) and a
-     calendar reminder.
-   - GitLab: Project access token on that project → role *Reporter* →
-     scope `read_repository` only, with an expiry.
-3. **OAuth app for sign-in** (identity only, no repo scopes):
-   - GitHub: Settings → Developer settings → OAuth Apps → New.
-     Callback: `https://bluelayersystems.com/api/auth/callback/github`.
-   - GitLab: User settings → Applications → scopes `read_user` only.
-     Callback: `https://bluelayersystems.com/api/auth/callback/gitlab`.
-   - Previews have changing URLs; use a second OAuth app for previews or
-     test sign-in only on production/local.
-4. **Vercel env vars** (Project → Settings → Environment Variables, scope
-   *Production*, mark as Sensitive): `VIP_AUTH_MODE`, `VIP_CONTENT_SOURCE`,
-   `VIP_ALLOWED_USERS`, `AUTH_SECRET` (`openssl rand -base64 32`),
-   `AUTH_GITHUB_ID`/`AUTH_GITHUB_SECRET` (or GitLab pair), `VIP_CONTENT_REPO`,
-   `VIP_CONTENT_TOKEN`. Redeploy.
-5. **Vercel Firewall rate-limit rule** on `/api/auth/*` and `/vip/sign-in`
-   (the middleware limiter is per-instance, best effort).
-6. **GitHub repo settings** on this public repo: enable secret scanning and
-   push protection, Dependabot alerts, and require the *Security and
-   members-area checks* workflow on `main`.
+   allow-list (SSRF).
 
 See [threat-model.md](threat-model.md) for what each control is for.

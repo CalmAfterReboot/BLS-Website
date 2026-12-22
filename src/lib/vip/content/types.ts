@@ -1,27 +1,24 @@
-// A members-only post. The body is Markdown, rendered on the server.
-export interface VipPostMeta {
-  slug: string;
-  title: string;
-  summary: string;
-  /** ISO date, YYYY-MM-DD. */
-  date: string;
-  /** One of the site's layers: Network, Identity & devices, Cloud, Platform. */
-  layer: string;
+// Shared types for members content stores. No imports, so tests can load it directly.
+
+export interface FileEntry {
+  path: string;
 }
 
-export interface VipPost extends VipPostMeta {
-  body: string;
+export interface FileBody {
+  path: string;
+  content: string;
+  /** Version marker. A write must send the sha it started from, so a newer change is never overwritten. */
+  sha: string;
 }
 
-/**
- * Where members-only content comes from. Implementations run on the server
- * only, at request time, so nothing they return is baked into the build.
- */
-export interface ContentProvider {
-  readonly name: string;
-  listPosts(): Promise<VipPostMeta[]>;
-  getPost(slug: string): Promise<VipPost | null>;
-}
+export class ConflictError extends Error {}
+export class NotSignedInError extends Error {}
 
-// Slugs become part of an upstream API path, so keep them to a tight charset.
-export const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
+export interface ContentStore {
+  readonly kind: "github" | "sample";
+  list(): Promise<FileEntry[]>;
+  read(path: string): Promise<FileBody | null>;
+  /** sha null creates a new file and fails if one already exists. */
+  write(path: string, content: string, sha: string | null, message: string): Promise<{ sha: string }>;
+  remove(path: string, sha: string, message: string): Promise<void>;
+}

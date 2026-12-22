@@ -1,53 +1,43 @@
 # Members area: threat model
 
-Scope: `/vip/*`, `/api/auth/*`, the content token and the private content repo.
-Assets, in order: private content; the content token; member sessions; the
-public site's availability.
+Scope: `/vip/*`, `/api/vip/*`, `/api/auth/*`, the GitHub App and the private
+content repo. Assets, in order: the private content and its integrity; the
+GitHub App user token; the owner's session; the public site's availability.
 
 ## Controls
 
 | Threat | Control |
 | --- | --- |
-| Private content committed to the public repo | Content only in a separate private repo. gitleaks in CI. Tests assert the sample-content marker never appears in `.next/static` or prerendered HTML/RSC. |
-| Content baked into static build / CDN cache | All `/vip` routes `force-dynamic`; upstream fetches `cache: "no-store"`; responses `Cache-Control: private, no-store`; `noindex`. |
-| Unauthenticated access | Middleware redirects requests with no session cookie; every page and server action re-checks the session (`requireMember()`), so a forged cookie gets nothing. |
-| Authenticated non-member | Allow-list check on the provider's stable login; denied state shows no content. |
-| Session theft / CSRF | Encrypted JWT in `HttpOnly`, `SameSite=Lax`, `Secure` + `__Secure-` cookie on HTTPS; 8 h lifetime. Auth.js double-submit CSRF token on sign-in/out; Next checks `Origin` on server actions. |
-| Open redirect after sign-in | `callbackUrl` restricted to `/vip…` paths. |
-| Brute force / credential stuffing | No passwords (OAuth only). Per-IP limiter on auth POSTs (10/min) plus a Vercel Firewall rule. |
-| XSS via post Markdown | `react-markdown` without raw HTML; `javascript:` URLs stripped; CSP `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`. |
-| Path traversal into the content API | Slugs limited to `[a-z0-9-]`, max 80 chars. |
-| Misconfiguration opens the area | Config fails closed: unset on production, unknown values, missing secrets, empty allow-list or demo + real content all switch the area off. |
-| Vulnerable or tampered dependencies | `npm audit --omit=dev --audit-level=high` in CI, Dependabot for npm and Actions, actions pinned to commit SHAs, CI token `contents: read`. |
+| Private content committed to this public repo | Content only in a separate private repo, fetched at request time. gitleaks in CI. Tests assert the sample-content marker never appears in `.next/static` or prerendered HTML/RSC, and no `/vip` page is prerendered. |
+| Content cached by the CDN or browser | All `/vip` routes `force-dynamic`; GitHub fetches `cache: "no-store"`; responses `Cache-Control: private, no-store`; `noindex`. |
+| Unauthenticated read or write | Middleware turns away requests with no session cookie (redirect for pages, 401 for the API). Every page calls `requireOwner()` and every write calls `ownerApiStatus()` on the server, so a forged cookie gets nothing. |
+| Someone else signs in with GitHub | The `signIn` callback refuses any GitHub user whose **numeric id** is not on the owner list, so no session or token is issued. Ids, not logins: a login can be renamed and re-registered by someone else. Checked again on every request. |
+| Token over-reach | GitHub App user token, not an OAuth `repo` token: it can reach only repos the App is installed on (one), with only Contents read/write, and it expires after 8 h. |
+| Token exposure to the browser | Stored inside the encrypted session JWT (HttpOnly cookie). Read on the server only (`lib/vip/token.ts`). Never placed in the session object served by `/api/auth/session` (tested). Never logged. |
+| CSRF on writes | Writes are `PUT`/`DELETE` with `Content-Type: application/json` (a cross-site form can't send that without a CORS preflight, which is never granted) and the `Origin` must match the host (tested). Cookie is `SameSite=Lax`. Auth.js CSRF token on sign-in/out. |
+| Path traversal or writing outside notes | Paths must be `*.md`, segments `[A-Za-z0-9_][A-Za-z0-9._-]*`, no `..`, no dot-folders (so no `.github/workflows`), max 200 chars (tested). Max 512 KB per page. |
+| Lost update | Every save sends the version (blob sha) it started from; GitHub rejects a stale one and the editor shows a conflict. |
+| XSS via Markdown | `react-markdown` without raw HTML; CSP `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`. |
+| Open redirect after sign-in | `callbackUrl` limited to `/vip…` paths without `..`. |
+| Brute force or write flooding | OAuth only (no passwords). Per-IP limits: 10 auth POSTs and 60 writes a minute per instance (best effort). |
+| Misconfiguration opens the area | Fails closed: production without the three secrets, a short `AUTH_SECRET`, an unknown mode, a malformed repo, branch or owner id, or demo on production all switch the area off. Demo only ever serves in-memory sample content. |
+| Vulnerable or tampered dependencies | `npm audit --omit=dev --audit-level=high` in CI, Dependabot, actions pinned to commit SHAs, CI token `contents: read`. |
 
-## Blast radius if the content token leaks
+## Blast radius
 
-- **What it grants:** read of one private repo's contents, nothing else (if
-  scoped as in the README). No write, no other repos, no org or account
-  settings, no Actions secrets.
-- **Impact:** every members-only post (current and in history) is readable
-  by whoever holds it until it is revoked or expires. Treat anything in the
-  content repo as "could become public": no credentials, customer data or
-  anything not anonymised.
-- **Where it lives:** Vercel env var (Sensitive) only. Never sent to the
-  browser, never logged (only upstream HTTP status is logged).
-- **Response:** revoke the token at the provider, issue a new one, update the
-  Vercel env var, redeploy. Review the repo's audit log / access log.
-  Then rotate `AUTH_SECRET` (signs everyone out) if the Vercel project itself
-  may have been exposed.
+- **Session cookie stolen** (e.g. from the owner's browser): read and write of
+  `bls-platform-private` until the 8-hour expiry. Nothing else on GitHub.
+  Every change is a commit, so it is visible and revertible. Response: revoke
+  the App's authorisation (GitHub → Settings → Applications → Authorized
+  GitHub Apps), rotate `AUTH_SECRET` (signs everyone out), review and revert commits.
+- **`AUTH_GITHUB_SECRET` leaks**: on its own it grants nothing, because the
+  owner still has to approve a sign-in, but regenerate it in the App settings
+  and update Vercel.
+- **`AUTH_SECRET` leaks**: someone could forge a session cookie, but it would
+  carry no GitHub token, so the content stays unreachable; still rotate it.
+- **Vercel project compromised**: all three secrets exposed. Delete or
+  regenerate the App's client secret, rotate `AUTH_SECRET`, and review the
+  content repo's history.
 
-## If `AUTH_SECRET` leaks
-
-Attacker can mint sessions for any login, including allow-listed ones, so
-they can read members-only content. Rotate it in Vercel and redeploy; every
-existing session becomes invalid. It cannot be used to reach the content repo
-directly.
-
-## Known limits of the prototype
-
-- The in-memory rate limiter is per serverless instance; the Firewall rule is
-  the real control.
-- Auth.js v5 is still published as a beta (`5.0.0-beta.32`), pinned exactly.
-- Allow-list changes need a redeploy (env var). A later step could move it to
-  the private repo or Edge Config.
-- Self-hosted GitLab needs its host added to CSP `form-action`.
+Treat everything in the content repo as "could become public one day": no
+credentials, real tenant IDs, hostnames or customer data.

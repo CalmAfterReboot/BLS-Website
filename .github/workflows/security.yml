@@ -60,5 +60,4 @@ jobs:
       - run: npm run build
         env:
           VIP_AUTH_MODE: demo
-          VIP_CONTENT_SOURCE: mock
       - run: npm run test:vip

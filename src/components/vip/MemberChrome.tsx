@@ -4,14 +4,16 @@ import { signOutAction } from "./actions";
 
 const LINKS = [
   { href: "/vip", label: "Overview" },
-  { href: "/vip/posts", label: "Posts" },
-  { href: "/vip/tools", label: "Tools" },
+  { href: "/vip/read/design", label: "Design" },
+  { href: "/vip/read/defence", label: "Defence" },
+  { href: "/vip/read/course", label: "Course" },
+  { href: "/vip/new", label: "New page" },
 ];
 
 export function MemberBar({ name, mode }: { name: string; mode: string }) {
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <nav aria-label="Members area" className="flex items-center gap-1 text-sm">
+      <nav aria-label="Members area" className="flex flex-wrap items-center gap-1 text-sm">
         {LINKS.map((l) => (
           <Link key={l.href} href={l.href} className="rounded-md px-3 py-1.5 text-text-dim hover:bg-surface-2 hover:text-text transition-colors">
             {l.label}
@@ -39,8 +41,7 @@ export function AccessDenied({ name }: { name: string }) {
     <div className="mt-10 max-w-xl rounded-lg border border-status-blocker/40 bg-status-blocker/5 p-6">
       <h2 className="text-xl font-medium text-text">No access yet</h2>
       <p className="mt-2 text-text-dim">
-        You are signed in as <span className="text-text">{name}</span>, but this account is not on the members list.
-        If you think it should be, get in touch and say which account you used.
+        You are signed in as <span className="text-text">{name}</span>, but this area is private to its owner.
       </p>
       <div className="mt-5 flex gap-3 text-sm">
         <Link href="/contact" className="rounded-md bg-accent px-3 py-1.5 font-medium text-base hover:bg-accent-strong transition-colors">Contact</Link>
@@ -55,7 +56,7 @@ export function AccessDenied({ name }: { name: string }) {
 export function DemoBanner() {
   return (
     <p className="mb-6 rounded-md border border-status-warning/30 bg-status-warning/5 px-3 py-2 text-sm text-text-dim">
-      <span className="font-medium text-status-warning">Prototype.</span> Demo sign-in and sample content only. Real posts would load from a private repository at request time.
+      <span className="font-medium text-status-warning">Prototype.</span> Demo sign-in and sample content only. Edits here are kept in memory and lost on restart. The real area reads and writes your private repo.
     </p>
   );
 }
