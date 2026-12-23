@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BookOpen, FolderTree, MessageSquare, PanelLeftClose, PanelRightClose, Search } from "lucide-react";
+import { BookOpen, FolderTree, MessageSquare, PanelLeftClose, PanelRightClose, Pin, PinOff, Search } from "lucide-react";
 import { AskPanel, type Highlight } from "./AskPanel";
 import { ReferencePanel } from "./ReferencePanel";
 
@@ -20,6 +20,7 @@ const EXCERPT = 8000;
 export function Workspace({ assistant, nav, children }: { assistant: boolean; nav: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [explorer, setExplorer] = useState(true);
+  const [pinned, setPinned] = useState(true);
   const [tab, setTab] = useState<Tab>(assistant ? "ask" : "reference");
   const [highlight, setHighlight] = useState<Highlight | null>(null);
   const [floating, setFloating] = useState<{ x: number; y: number; text: string } | null>(null);
@@ -33,13 +34,14 @@ export function Workspace({ assistant, nav, children }: { assistant: boolean; na
       if (saved ? saved.open : window.innerWidth >= 1536) setOpen(true);
       if (saved?.tab === "reference" || (saved?.tab === "ask" && assistant)) setTab(saved.tab);
       if (saved?.explorer === false) setExplorer(false);
+      if (saved?.pinned === false) setPinned(false);
     } catch {}
   }, [assistant]);
   useEffect(() => {
     try {
-      localStorage.setItem(OPEN_KEY, JSON.stringify({ open, tab, explorer }));
+      localStorage.setItem(OPEN_KEY, JSON.stringify({ open, tab, explorer, pinned }));
     } catch {}
-  }, [open, tab, explorer]);
+  }, [open, tab, explorer, pinned]);
 
   // Activity bar: a click opens the panel on that view; a click on the view
   // already showing closes the panel, as in an editor.
@@ -166,7 +168,7 @@ export function Workspace({ assistant, nav, children }: { assistant: boolean; na
       {open && (
         <aside
           aria-label="Workspace panel"
-          className="fixed inset-x-0 bottom-0 z-40 flex h-[72vh] flex-col rounded-t-xl border border-border bg-surface shadow-2xl xl:sticky xl:top-28 xl:z-auto xl:h-[calc(100vh-8.5rem)] xl:self-start xl:rounded-lg xl:shadow-none"
+          className={`fixed inset-x-0 bottom-0 z-40 flex h-[72vh] flex-col rounded-t-xl border border-border bg-surface shadow-2xl ${pinned ? "xl:sticky xl:top-28" : "xl:relative xl:inset-auto"} xl:z-auto xl:h-[calc(100vh-8.5rem)] xl:self-start xl:rounded-lg xl:shadow-none`}
         >
           <div className="flex items-center justify-between border-b border-border px-2 py-1.5">
             <div role="tablist" className="flex gap-1 xl:hidden">
@@ -174,6 +176,16 @@ export function Workspace({ assistant, nav, children }: { assistant: boolean; na
               {tabBtn("reference", "Reference", BookOpen)}
             </div>
             <h2 className="hidden px-2 text-[11px] font-medium uppercase tracking-wider text-text-mute xl:block">{tab === "ask" && assistant ? "Ask" : "Reference"}</h2>
+            <button
+              type="button"
+              onClick={() => setPinned((v) => !v)}
+              aria-pressed={pinned}
+              aria-label={pinned ? "Unpin the panel" : "Pin the panel"}
+              title={pinned ? "Pinned: stays in view while you scroll. Click to unpin." : "Pin so it stays in view while you scroll"}
+              className={`ml-auto mr-1 hidden rounded-md p-1.5 xl:block ${pinned ? "bg-surface-2 text-accent" : "text-text-mute hover:text-text"}`}
+            >
+              {pinned ? <Pin size={15} aria-hidden="true" /> : <PinOff size={15} aria-hidden="true" />}
+            </button>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close the panel" className="rounded-md p-1.5 text-text-mute hover:text-text">
               <PanelRightClose size={16} aria-hidden="true" />
             </button>

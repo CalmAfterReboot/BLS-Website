@@ -65,7 +65,9 @@ html, body {
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes body its own scroll box, which stops every
+     position: sticky element on the site from sticking. */
+  overflow-x: clip;
 }
 
 html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
