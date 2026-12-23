@@ -170,3 +170,13 @@ export function splitFrontMatter(src: string): { front: FrontMatter; body: strin
     raw: m[1],
   };
 }
+
+/** How a resource's "checked" value reads on the page. */
+export function checkedLabel(c?: string): string | null {
+  if (!c) return null;
+  const d = c.match(/^(\d{4}-\d{2}-\d{2})\s*(?:\((.*)\))?\s*$/);
+  if (d) return d[2] ? `Checked ${d[1]}: ${d[2]}` : `Link checked ${d[1]}`;
+  if (/^your copy$/i.test(c.trim())) return "Your own copy";
+  if (/^not opened/i.test(c)) return "Not checked yet. Open it yourself before relying on it.";
+  return c;
+}

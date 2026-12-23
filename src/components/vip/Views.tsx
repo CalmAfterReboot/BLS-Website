@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookOpen, ExternalLink, FileText, Folder, Pencil, Plus } from "lucide-react";
 import { editHref, readHref, dirOf } from "@/lib/vip/content/paths";
-import { titleFor, type FolderView, type FrontMatter, type Source, type Titles } from "@/lib/vip/content/tree";
+import { checkedLabel, titleFor, type FolderView, type FrontMatter, type Source, type Titles } from "@/lib/vip/content/tree";
 import { Markdown } from "./Markdown";
 
 export function Breadcrumbs({ path, titles = {} }: { path: string; titles?: Titles }) {
@@ -196,13 +196,6 @@ const KIND: Record<string, string> = {
   reading: "Further reading",
   article: "Further reading",
 };
-
-function checkedLabel(c?: string) {
-  if (!c) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(c)) return `Link checked ${c}`;
-  if (/not opened/i.test(c)) return "Link not checked yet";
-  return c;
-}
 
 function Resources({ sources }: { sources: Source[] }) {
   if (sources.length === 0) return null;

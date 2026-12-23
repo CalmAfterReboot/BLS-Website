@@ -145,3 +145,12 @@ test("folder view skips a folder that holds only folders", async () => {
   assert.deepEqual(v.files.map((f) => f.path), ["course/README.md"]);
   assert.deepEqual(v.folders.map((f) => [f.path, f.count]), [["course/steps/01-a", 1], ["course/steps/02-b", 2]]);
 });
+
+test("resource check labels read plainly", async () => {
+  const { checkedLabel } = await import("../../src/lib/vip/content/tree.ts");
+  assert.equal(checkedLabel("2026-12-23"), "Link checked 2026-12-23");
+  assert.equal(checkedLabel("2026-12-23 (link confirmed, page not re-read)"), "Checked 2026-12-23: link confirmed, page not re-read");
+  assert.equal(checkedLabel("your copy"), "Your own copy");
+  assert.match(checkedLabel("not opened (site not reachable)") ?? "", /^Not checked yet/);
+  assert.equal(checkedLabel(undefined), null);
+});
