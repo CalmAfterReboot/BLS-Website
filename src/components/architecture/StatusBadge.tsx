@@ -2,16 +2,14 @@ import { StatusPill } from "@/components/ui/Tag";
 import type { DecisionStatus, StandardStatus } from "@/data/architecture";
 
 const DECISION: Record<DecisionStatus, { tone: "ok" | "warning" | "info"; label: string }> = {
-  today: { tone: "ok", label: "Running" },
+  running: { tone: "ok", label: "Running" },
   review: { tone: "warning", label: "In review" },
-  progress: { tone: "warning", label: "In progress" },
   planned: { tone: "info", label: "Planned" },
 };
 
 const STANDARD: Record<StandardStatus, { tone: "ok" | "warning" | "info"; label: string }> = {
-  proven: { tone: "ok", label: "Met and proven" },
-  designed: { tone: "ok", label: "Designed to meet" },
-  departure: { tone: "warning", label: "Deliberate departure" },
+  designed: { tone: "ok", label: "Designed in" },
+  departure: { tone: "warning", label: "Partly, by choice" },
   planned: { tone: "info", label: "Planned" },
 };
 

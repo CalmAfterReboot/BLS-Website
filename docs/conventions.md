@@ -1,47 +1,40 @@
-# Change and naming conventions
+# How changes are named
 
-One convention for branches, commits, pull requests and the references to them on the site.
+Plain words, no abbreviations, no codes. Call things what they are.
 
 ## Pull request and commit titles
 
-`type(scope): summary`, after [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/).
+A short sentence that starts with a verb and says what changes.
 
-- **type**: `feat` (new capability), `fix` (defect), `docs`, `refactor`, `test`, `ci`, `build`, `chore`. Security fixes are `fix(security)` or `fix(<scope>)` with the risk in the body.
-- **scope**: the area changed, in lower case: `architecture`, `members`, `auth`, `nav`, `platform`, `gateway`, `litellm`, `terraform`, `ci`, `design`.
-- **summary**: imperative, lower case, no full stop, at most 72 characters. Say what changes, not why it matters to a reader.
-- A breaking change adds `!` after the scope and a `BREAKING CHANGE:` line in the body.
-
-Examples: `feat(architecture): add platform design page`, `fix(gateway): fail closed when the API key is missing`.
+- Good: `Add the platform design page`, `Stop the gateway starting without a key`, `Run security scans on every pull request`.
+- Avoid: prefixes such as `feat(scope):`, ticket or decision codes, and abbreviations. A product's own name, such as Argo CD, is fine.
+- At most 72 characters, no full stop at the end.
 
 ## Branch names
 
-`<type>/<short-topic>`, for example `feat/architecture-tab`, `fix/gateway-keys`.
+Lower case words joined by hyphens, describing the change: `architecture-page`, `gateway-key-check`.
 
-## Pull request body
+## Pull request description
 
-Same headings, in this order. Leave a heading out only when it has nothing to say.
+The same headings every time. Leave one out only when it has nothing to say.
 
-1. **Summary**: what changes, in two or three sentences.
-2. **Changes**: the files or components touched, as a list.
-3. **Verification**: what was run and the result (build, tests, scans, manual checks).
-4. **Risk and rollback**: what could break and how to undo it.
-5. **References**: related changes and decisions.
+1. **What changes**: two or three sentences.
+2. **Why**: the problem it solves.
+3. **How it was checked**: what was run and the result.
+4. **Risk and how to undo it**: what could break, and how to roll back.
+5. **Related changes**: links to other pull requests or design notes, by name.
 
-## References
+## Referring to other changes
 
-- Pull request in another repo: `BLS-platform#41`. Same repo: `#41`.
-- Architecture decision record: `ADR-028` (number from `docs/adr/` in BLS-platform; never reused).
-- Design decision on the Architecture page: `D-01` to `D-23` (stable; a retired decision keeps its number).
-- Design step: `Step 1` to `Step 10`.
+Link to the change and use its title, for example "[Run GitLab pipelines alongside GitHub](https://github.com/CalmAfterReboot/BLS-platform/pull/41)", not a number on its own.
 
 ## Status words
 
-Used on the site and in pull request bodies, with one meaning each.
+Used on the site and in pull request descriptions, with one meaning each.
 
 | Word | Meaning |
 | --- | --- |
-| Running | Deployed and in use today. |
-| In review | A pull request exists and is not merged. |
-| In progress | Partly merged; the rest is in review. |
+| Running | In use today. |
+| In review | A pull request exists and is not merged yet. |
 | Planned | In the design, no code yet. |
-| Proven | Running, with a dated run record in `docs/runs/`. |
+| Proven | Running, with a dated record of it working. |
