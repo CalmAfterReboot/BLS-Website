@@ -8,12 +8,20 @@ import { MembersNav, type NavStep } from "@/components/vip/workspace/MembersNav"
 import { getStore } from "@/lib/vip/content/store";
 
 async function courseSteps(): Promise<NavStep[]> {
+  type RawLesson = { title?: unknown; path?: unknown };
+  type RawStep = { id?: unknown; title?: unknown; lessons?: RawLesson[] };
   try {
     const raw = (await (await getStore()).read("course/index.json"))?.content;
-    const idx = raw ? (JSON.parse(raw) as { steps?: { id?: string; title?: string }[] }) : null;
+    const idx = raw ? (JSON.parse(raw) as { steps?: RawStep[] }) : null;
     return (idx?.steps ?? [])
-      .filter((s): s is { id: string; title: string } => typeof s.id === "string" && /^[A-Za-z0-9._-]+$/.test(s.id) && typeof s.title === "string")
-      .map((s) => ({ href: `/vip/read/course/steps/${s.id}`, title: s.title }));
+      .filter((s): s is RawStep & { id: string; title: string } => typeof s.id === "string" && /^[A-Za-z0-9._-]+$/.test(s.id) && typeof s.title === "string")
+      .map((s) => ({
+        href: `/vip/read/course/steps/${s.id}`,
+        title: s.title,
+        lessons: (Array.isArray(s.lessons) ? s.lessons : [])
+          .filter((l): l is { title: string; path: string } => typeof l.title === "string" && typeof l.path === "string" && /^[A-Za-z0-9._/-]+\.md$/.test(l.path) && !l.path.includes(".."))
+          .map((l) => ({ href: `/vip/read/course/${l.path.replace(/\.md$/, "")}`, title: l.title })),
+      }));
   } catch {
     return []; // the page itself shows any store error
   }

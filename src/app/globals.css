@@ -107,3 +107,18 @@ html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
   position: relative;
   animation: layer-settle 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* Read aloud: the block being spoken gets a quiet bar on its left. */
+.read-aloud-current {
+  position: relative;
+}
+.read-aloud-current::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  border-radius: 2px;
+  background: rgb(var(--c-accent));
+}
