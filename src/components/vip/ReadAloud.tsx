@@ -50,6 +50,7 @@ export function ReadAloudBar() {
     speech.loadPrefs();
     const load = () => setList(speech.voices());
     load();
+    if (!("speechSynthesis" in window)) return () => speech.stop();
     speechSynthesis.addEventListener("voiceschanged", load);
     return () => {
       speechSynthesis.removeEventListener("voiceschanged", load);
@@ -103,6 +104,7 @@ export function ReadAloudBar() {
           {s.index + 1} of {s.total}
           {s.status === "paused" && " · paused"}
         </p>
+        {s.note && <p className="truncate text-[11px] text-text-dim" title={s.note}>{s.note}</p>}
       </div>
 
       <label className="sr-only" htmlFor="read-aloud-rate">Speed</label>
@@ -116,23 +118,28 @@ export function ReadAloudBar() {
           <option key={r} value={r}>{r}×</option>
         ))}
       </select>
-      {list.length > 1 && (
-        <>
-          <label className="sr-only" htmlFor="read-aloud-voice">Voice</label>
-          <select
-            id="read-aloud-voice"
-            value={current?.voiceURI ?? ""}
-            onChange={(e) => speech.setVoice(e.target.value)}
-            className="hidden h-8 max-w-[10rem] truncate rounded-md border border-border bg-surface-2 px-1.5 text-xs text-text sm:block"
-          >
+      <label className="sr-only" htmlFor="read-aloud-voice">Voice</label>
+      <select
+        id="read-aloud-voice"
+        value={s.voice.startsWith("kokoro:") ? s.voice : (current?.voiceURI ?? "")}
+        onChange={(e) => speech.setVoice(e.target.value)}
+        className="hidden h-8 max-w-[12rem] truncate rounded-md border border-border bg-surface-2 px-1.5 text-xs text-text sm:block"
+      >
+        <optgroup label="Natural (runs in this browser)">
+          {speech.NATURAL.map((v) => (
+            <option key={v.id} value={v.id}>{v.name}</option>
+          ))}
+        </optgroup>
+        {list.length > 0 && (
+          <optgroup label="Browser voices (instant, robotic)">
             {list.map((v) => (
               <option key={v.voiceURI} value={v.voiceURI}>
                 {v.name.replace(/^Microsoft /, "").replace(/ Online \(Natural\)/, " (natural)")} · {v.lang}
               </option>
             ))}
-          </select>
-        </>
-      )}
+          </optgroup>
+        )}
+      </select>
     </div>
   );
 }

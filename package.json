@@ -9,7 +9,9 @@
     "lint": "next lint",
     "test:vip:unit": "node --conditions=react-server --experimental-strip-types --test tests/vip/unit.test.mts tests/vip/assistant.test.mts",
     "test:vip": "npm run test:vip:unit && node --test --test-concurrency=1 tests/vip/build-and-http.test.mjs tests/vip/assistant-http.test.mjs",
-    "test:chat": "node --experimental-strip-types --test tests/chat/messages.test.mts"
+    "test:chat": "node --experimental-strip-types --test tests/chat/messages.test.mts",
+    "prebuild": "node scripts/copy-voice-runtime.mjs",
+    "predev": "node scripts/copy-voice-runtime.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",
@@ -17,6 +19,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^12.38.0",
     "js-yaml": "5.6.1",
+    "kokoro-js": "^1.2.1",
     "lucide-react": "^0.460.0",
     "motion": "^12.38.0",
     "next": "^15.5.18",
