@@ -7,8 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:vip:unit": "node --conditions=react-server --experimental-strip-types --test tests/vip/unit.test.mts",
-    "test:vip": "npm run test:vip:unit && node --test --test-concurrency=1 tests/vip/build-and-http.test.mjs"
+    "test:vip:unit": "node --conditions=react-server --experimental-strip-types --test tests/vip/unit.test.mts tests/vip/assistant.test.mts",
+    "test:vip": "npm run test:vip:unit && node --test --test-concurrency=1 tests/vip/build-and-http.test.mjs tests/vip/assistant-http.test.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

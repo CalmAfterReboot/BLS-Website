@@ -32,6 +32,7 @@ browser ──► /vip/* and /api/vip/*   (middleware: no cookie = sign-in or 40
   started from, so a change made elsewhere is never overwritten (you get a
   conflict message instead).
 - `/vip/new`: new page in any folder; a new folder name creates the folder.
+- Every members page: side navigation on wide screens, and a side panel with the Ask assistant and the command reference. See [assistant.md](assistant.md).
 
 ## Modes
 

@@ -50,7 +50,7 @@ export function NavBar() {
     >
       <nav
         aria-label="Main"
-        className="max-w-6xl mx-auto px-6 lg:px-8 h-16 flex items-center justify-between"
+        className={cn("mx-auto px-6 lg:px-8 h-16 flex items-center justify-between", pathname.startsWith("/vip") ? "max-w-[1920px] 2xl:px-10" : "max-w-6xl")}
       >
         <Link href="/" className="flex items-center gap-2.5 text-text">
           <LayerMark />

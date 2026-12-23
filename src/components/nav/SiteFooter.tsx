@@ -19,7 +19,7 @@ export function SiteFooter() {
           <a href={identity.linkedin} className="hover:text-text transition-colors" rel="noopener noreferrer" target="_blank">LinkedIn</a>
           <Link href="/about" className="hover:text-text transition-colors">About</Link>
           <Link href="/contact" className="hover:text-text transition-colors">Contact</Link>
-          {members && <Link href="/vip" className="hover:text-text transition-colors" rel="nofollow">Sign in</Link>}
+          {members && <Link href="/vip" className="hover:text-text transition-colors" rel="nofollow">Members area</Link>}
           <span>© {new Date().getFullYear()} Blue Layer Systems</span>
         </div>
       </div>
