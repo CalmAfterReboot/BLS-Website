@@ -8,8 +8,9 @@
     "start": "next start",
     "lint": "next lint",
     "test:vip:unit": "node --conditions=react-server --experimental-strip-types --test tests/vip/unit.test.mts tests/vip/assistant.test.mts",
-    "test:vip": "npm run test:vip:unit && node --test --test-concurrency=1 tests/vip/build-and-http.test.mjs tests/vip/assistant-http.test.mjs",
+    "test:vip": "npm run test:vip:unit && npm run test:site && node --test --test-concurrency=1 tests/vip/build-and-http.test.mjs tests/vip/assistant-http.test.mjs",
     "test:chat": "node --experimental-strip-types --test tests/chat/messages.test.mts",
+    "test:site": "node --experimental-strip-types --test tests/site/run-records.test.mts",
     "prebuild": "node scripts/copy-voice-runtime.mjs",
     "predev": "node scripts/copy-voice-runtime.mjs"
   },

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import { ClientOverlays } from "@/components/ClientOverlays";
 import { NavBar } from "@/components/nav/NavBar";
+import { getVipConfig } from "@/lib/vip/config";
 import { SiteFooter } from "@/components/nav/SiteFooter";
 import "./globals.css";
 
@@ -60,7 +61,7 @@ export default function RootLayout({
         >
           Skip to content
         </a>
-        <NavBar />
+        <NavBar members={getVipConfig().enabled} />
         <main id="main" className="relative z-10">{children}</main>
         <SiteFooter />
         <ClientOverlays />
