@@ -14,21 +14,34 @@ env.wasmPaths = "/vip-tts/";
 
 type In =
   | { type: "load" }
+  | { type: "one-thread" }
   | { type: "cancel"; upTo: number }
   | { type: "speak"; id: number; text: string; voice: string; speed: number };
 
 let tts: Promise<KokoroTTS> | null = null;
 
+// Tells the page whether the model is already stored in this browser.
+async function reportSource() {
+  let saved = false;
+  try {
+    const cache = await caches.open("transformers-cache");
+    saved = !!(await cache.match(`https://huggingface.co/${MODEL}/resolve/main/onnx/model_quantized.onnx`));
+  } catch {
+    /* no cache available: treat as not saved */
+  }
+  postMessage({ type: "source", saved });
+}
+
 function load(): Promise<KokoroTTS> {
   if (!tts) {
-    tts = KokoroTTS.from_pretrained(MODEL, {
+    tts = reportSource().then(() => KokoroTTS.from_pretrained(MODEL, {
       dtype: "q8",
       device: "wasm",
       progress_callback: (p: { status?: string; loaded?: number; total?: number; file?: string }) => {
         if (p.status === "progress" && p.total) postMessage({ type: "progress", file: p.file ?? "", loaded: p.loaded ?? 0, total: p.total });
         if (p.status === "done" && p.file) postMessage({ type: "progress", file: p.file, done: true });
       },
-    }).then((model) => {
+    })).then((model) => {
       postMessage({ type: "loaded" });
       return model;
     }).catch((e) => {
@@ -50,10 +63,16 @@ self.onmessage = (e: MessageEvent<In>) => {
     skipUpTo = Math.max(skipUpTo, m.upTo);
     return;
   }
+  if (m.type === "one-thread") {
+    // The library offers no setting for this; the runtime picks its thread
+    // count from the processor count, so report one before it loads.
+    Object.defineProperty(self.navigator, "hardwareConcurrency", { value: 1, configurable: true });
+    return;
+  }
   chain = chain.then(() => handle(m));
 };
 
-async function handle(m: Exclude<In, { type: "cancel" }>) {
+async function handle(m: Exclude<In, { type: "cancel" | "one-thread" }>) {
   try {
     if (m.type === "load") {
       await load();
