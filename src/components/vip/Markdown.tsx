@@ -4,7 +4,7 @@ import Link from "next/link";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Children, isValidElement, type ReactNode } from "react";
-import { resolveLink } from "@/lib/vip/content/paths";
+import { resolveImage, resolveLink } from "@/lib/vip/content/paths";
 import { ReadAloudBar, ReadAloudButton, ReadPageButton } from "./ReadAloud";
 import { codeKey, type Explanations } from "./codeKey";
 
@@ -50,6 +50,16 @@ export function Markdown({ source, path, explanations }: { source: string; path:
       return (
         <a href={url} className="text-accent hover:text-accent-strong underline underline-offset-4 decoration-accent/40" {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
           {children}
+        </a>
+      );
+    },
+    img: ({ src, alt }) => {
+      const url = resolveImage(path, typeof src === "string" ? src : "");
+      return (
+        <a href={url} target="_blank" rel="noopener noreferrer" title="Open the picture full size" className="my-5 block">
+          {/* Private pictures come from an owner-only route, so the image optimiser cannot fetch them. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt={alt ?? ""} loading="lazy" className="h-auto max-w-full rounded-lg border border-border" />
         </a>
       );
     },

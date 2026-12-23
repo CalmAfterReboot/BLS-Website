@@ -69,6 +69,8 @@ const nextConfig = {
       { source: "/vip/:path*", headers: voice },
       { source: "/_next/static/chunks/:path*", headers: voice },
       { source: "/vip-tts/:path*", headers: isolated },
+      // A picture opened on its own (an SVG in particular) can run nothing.
+      { source: "/api/vip/image", headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; style-src 'unsafe-inline'; sandbox" }] },
     ];
   },
 };

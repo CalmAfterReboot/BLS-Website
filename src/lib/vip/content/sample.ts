@@ -4,6 +4,10 @@ import "server-only";
 // The marker lets the tests prove that content never reaches the static build.
 export const SAMPLE_MARKER = "VIP-SAMPLE-CONTENT-7f3a";
 
+export const SAMPLE_IMAGES: Record<string, string> = {
+  "course/steps/01-hosts/images/first-lesson.svg": `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="200" viewBox="0 0 640 200"><rect width="640" height="200" fill="#1b2638"/><rect x="24" y="80" width="260" height="40" fill="none" stroke="#f5b942" stroke-width="4"/><text x="40" y="106" fill="#e6edf7" font-family="monospace" font-size="18">ansible --version</text></svg>`,
+};
+
 export const SAMPLE_FILES: Record<string, string> = {
   "README.md": `# Private notes (sample)
 
@@ -76,6 +80,8 @@ Show how a lesson with front matter renders.
 # scripts/check.sh
 ansible --version
 \`\`\`
+
+![The command to run, outlined](images/first-lesson.svg)
 `,
   "explain/course/steps/01-hosts/01-first-lesson.json": JSON.stringify({
     "2f196a2a": [

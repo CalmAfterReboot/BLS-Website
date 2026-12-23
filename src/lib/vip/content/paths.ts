@@ -80,3 +80,27 @@ export function resolveLink(fromPath: string, href: string): string {
   if (!isContentPath(p)) return href;
   return readHref(p) + (hash ? `#${hash}` : "");
 }
+
+// Pictures used by pages. Only files under an "images" folder are ever served.
+export const IMAGE_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml" };
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+export function isImagePath(p: unknown): p is string {
+  if (typeof p !== "string" || p.length === 0 || p.length > MAX_PATH) return false;
+  const parts = p.split("/");
+  if (!parts.slice(0, -1).includes("images")) return false;
+  if (!Object.hasOwn(IMAGE_TYPES, p.slice(p.lastIndexOf(".") + 1).toLowerCase())) return false;
+  return parts.every((s) => SEGMENT.test(s) && !s.includes(".."));
+}
+
+/** A picture link inside a page to the address that serves it to the owner. Others are unchanged. */
+export function resolveImage(fromPath: string, src: string): string {
+  if (!src || /^[a-z][a-z0-9+.-]*:/i.test(src) || src.startsWith("/") || src.startsWith("#")) return src;
+  const parts = dirOf(fromPath) ? dirOf(fromPath).split("/") : [];
+  for (const seg of src.split("/")) {
+    if (seg === "..") parts.pop();
+    else if (seg !== "." && seg !== "") parts.push(seg);
+  }
+  const p = parts.join("/");
+  return isImagePath(p) ? `/api/vip/image?path=${encodeURIComponent(p)}` : src;
+}
