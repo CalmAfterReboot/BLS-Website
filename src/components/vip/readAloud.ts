@@ -33,6 +33,7 @@ export const NATURAL = [
   { id: "kokoro:af_bella", name: "Bella (American)" },
 ] as const;
 const DEFAULT_VOICE = NATURAL[0].id;
+const MODEL_URL = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/onnx/model_quantized.onnx";
 
 const PREFS = "bls-read-aloud";
 const SKIP = "[data-read-skip]";
@@ -201,8 +202,16 @@ let worker: Worker | null = null;
 let ctx: AudioContext | null = null;
 let source: AudioBufferSourceNode | null = null;
 let ids = 0;
-const waiting = new Map<number, { ok: (a: { audio: Float32Array; rate: number }) => void; fail: () => void }>();
-const made = new Map<string, Promise<{ audio: Float32Array; rate: number }>>();
+
+// Sentences are made one at a time, and this page decides the order, so the one
+// being waited for is always next and a change of voice only has to wait for
+// the sentence already being made.
+type Sound = { audio: Float32Array; rate: number };
+type Job = { key: string; text: string; voice: string; speed: number; done: boolean; sound: Promise<Sound>; ok: (s: Sound) => void; fail: () => void };
+const made = new Map<string, Job>();
+let wanted: Job[] = [];
+let flight: (Job & { id: number }) | null = null;
+const AHEAD = 30;
 let loading: Record<string, [number, number]> = {};
 
 // The speech runtime normally uses several processor threads. On some machines
@@ -217,7 +226,12 @@ let watchdog: ReturnType<typeof setTimeout> | undefined;
 // Armed while sentences are awaited; every message from the worker restarts it.
 function watch() {
   clearTimeout(watchdog);
-  if (waiting.size) watchdog = setTimeout(stalled, oneThread ? 120_000 : 40_000);
+  if (flight) watchdog = setTimeout(stalled, oneThread ? 120_000 : 40_000);
+}
+
+function drop(job: Job) {
+  if (made.get(job.key) === job) made.delete(job.key);
+  job.fail();
 }
 
 function dropWorker() {
@@ -225,10 +239,9 @@ function dropWorker() {
   worker?.terminate();
   worker = null;
   loading = {};
-  made.clear();
-  const lost = [...waiting.values()];
-  waiting.clear();
-  lost.forEach((w) => w.fail());
+  wanted = [];
+  flight = null;
+  [...made.values()].filter((j) => !j.done).forEach(drop);
 }
 
 function stalled() {
@@ -274,10 +287,11 @@ function getWorker(): Worker {
         stage = "starting the speech engine";
         set({ note: "Preparing the voice…" });
       } else if (all > 5e6 && !saved) set({ note: `Downloading the voice: ${Math.round(got / 1e6)} of ${Math.round(all / 1e6)} MB, once only` });
-    } else if (m.type === "audio" && m.id !== undefined) {
-      waiting.get(m.id)?.ok({ audio: m.audio!, rate: m.rate! });
-      waiting.delete(m.id);
-      watch();
+    } else if (m.type === "audio" && flight && m.id === flight.id) {
+      flight.done = true;
+      flight.ok({ audio: m.audio!, rate: m.rate! });
+      flight = null;
+      pump();
       try {
         // Remember only what has been shown to work.
         if (oneThread) localStorage.setItem(ONE_THREAD, "1");
@@ -285,37 +299,74 @@ function getWorker(): Worker {
         /* private mode */
       }
     } else if (m.type === "error") {
-      const ids = m.id !== undefined && m.id >= 0 ? [m.id] : [...waiting.keys()];
-      ids.forEach((id) => {
-        waiting.get(id)?.fail();
-        waiting.delete(id);
-      });
+      if (flight) drop(flight);
+      flight = null;
+      pump();
     }
   };
   worker.onerror = (e) => {
     console.error("voice worker", e.message);
-    waiting.forEach((w) => w.fail());
-    waiting.clear();
+    dropWorker();
   };
   if (oneThread) worker.postMessage({ type: "one-thread" });
   return worker;
 }
 
-function synth(text: string): Promise<{ audio: Float32Array; rate: number }> {
+function jobFor(text: string): Job {
   const voice = state.voice.slice("kokoro:".length);
-  const key = `${voice}|${state.rate}|${text}`;
+  const speed = state.rate;
+  const key = `${voice}|${speed}|${text}`;
   const hit = made.get(key);
   if (hit) return hit;
-  const id = ++ids;
-  const p = new Promise<{ audio: Float32Array; rate: number }>((ok, fail) => {
-    waiting.set(id, { ok, fail: () => fail(new Error("voice")) });
-    getWorker().postMessage({ type: "speak", id, text, voice, speed: state.rate });
-    watch();
+  let ok!: Job["ok"];
+  let fail!: Job["fail"];
+  const sound = new Promise<Sound>((resolve, reject) => {
+    ok = resolve;
+    fail = () => reject(new Error("voice"));
   });
-  made.set(key, p);
-  if (made.size > 40) made.delete(made.keys().next().value as string);
-  p.catch(() => made.delete(key));
-  return p;
+  sound.catch(() => undefined);
+  const job: Job = { key, text, voice, speed, done: false, sound, ok, fail };
+  made.set(key, job);
+  // Forget the oldest finished sentences; audio takes memory.
+  for (const [k, j] of made) {
+    if (made.size <= 120) break;
+    if (j.done) made.delete(k);
+  }
+  return job;
+}
+
+function pump() {
+  if (flight) return watch();
+  const next = wanted.find((j) => !j.done && made.get(j.key) === j);
+  if (!next) return clearTimeout(watchdog);
+  const id = ++ids;
+  flight = Object.assign(next, { id });
+  getWorker().postMessage({ type: "speak", id, text: next.text, voice: next.voice, speed: next.speed });
+  watch();
+}
+
+// Say which sentences are needed, most urgent first. Others still waiting are dropped.
+function want(texts: string[]): Job[] {
+  const jobs = texts.map(jobFor);
+  const keep = new Set<Job>(jobs);
+  [...made.values()].filter((j) => !j.done && j !== flight && !keep.has(j)).forEach(drop);
+  wanted = jobs;
+  pump();
+  return jobs;
+}
+
+// Make the first sentences of a page before play is pressed, but only when the
+// voice is already stored here: opening a page never starts a download.
+export async function warm(page: HTMLElement) {
+  if (!supported() || state.status !== "idle") return;
+  try {
+    const cache = await caches.open("transformers-cache");
+    if (!(await cache.match(MODEL_URL))) return;
+  } catch {
+    return;
+  }
+  if (state.status !== "idle" || !page.isConnected) return;
+  want(pageBlocks(page).flatMap((b) => pieces(b.text)).slice(0, 8));
 }
 
 function playBuffer(a: { audio: Float32Array; rate: number }): Promise<void> {
@@ -348,17 +399,20 @@ async function readNatural(from: number, token: number) {
       mark(block);
     }
     let audio;
+    // This sentence first, then as far ahead as is worth holding.
+    const [job] = want(plan.slice(k, k + AHEAD).map((p) => p.text));
+    const slow = job.done ? undefined : setTimeout(() => token === run && !state.note && set({ note: "Preparing the next part…" }), 1500);
     try {
-      // Ask for the next few sentences now, so they are ready in time.
-      for (const next of plan.slice(k + 1, k + 4)) void synth(next.text).catch(() => undefined);
-      audio = await synth(text);
+      audio = await job.sound;
     } catch (err) {
       if (token !== run) return;
       console.error("voice", err);
       return fail("The voice could not start. Check the connection and press a speaker button to try again.");
+    } finally {
+      clearTimeout(slow);
     }
     if (token !== run) return;
-    if (/^(Downloading|Loading|Preparing|Still)/.test(state.note)) set({ note: "" });
+    if (/^(Downloading|Loading|Preparing|Still|Switching)/.test(state.note)) set({ note: "" });
     await playBuffer(audio);
   }
   if (token === run) stop();
@@ -381,14 +435,7 @@ function speakBlock(i: number, token: number) {
 }
 
 function halt() {
-  if (worker && waiting.size) {
-    // Drop sentences asked for by the reading that just ended.
-    worker.postMessage({ type: "cancel", upTo: ids });
-    waiting.forEach((w) => w.fail());
-    waiting.clear();
-    made.clear();
-    clearTimeout(watchdog);
-  }
+  want([]);
   if (source) {
     const s = source;
     source = null;
@@ -456,4 +503,5 @@ export function setVoice(voice: string) {
   set({ voice });
   savePrefs();
   jump(0);
+  if (state.status === "playing") set({ note: "Switching voice…" });
 }

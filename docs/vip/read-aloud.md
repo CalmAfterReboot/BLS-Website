@@ -48,3 +48,10 @@ The value can also walk through the block, as a list of
 `[first line, last line, what to say]`. Those lines are highlighted while the
 words are spoken. "Walk me through this page" reads the page from the top,
 scrolling as it goes.
+
+## Order of work
+
+Sentences are made one at a time and the page chooses the order: the one being
+waited for first, then up to 30 ahead. A change of voice or speed waits only
+for the sentence already being made. When the model is already stored, opening
+a page makes its first 8 sentences in the background, so play starts at once.

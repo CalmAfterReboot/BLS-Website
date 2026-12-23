@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useRef, useSyncExternalStore, type MouseEvent } from "react";
 import { Pause, Play, SkipBack, SkipForward, Square, Volume2, X } from "lucide-react";
 import * as speech from "./readAloud";
 
@@ -32,8 +32,17 @@ export function ReadAloudButton({ title, whole }: { title: string; whole?: boole
 
 // Reads the whole page from the top, including pages with no top heading.
 export function ReadPageButton() {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const page = button.current?.closest("[data-markdown]");
+      if (page instanceof HTMLElement) void speech.warm(page);
+    }, 1500);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <button
+      ref={button}
       type="button"
       data-read-skip
       onClick={(e) => {
