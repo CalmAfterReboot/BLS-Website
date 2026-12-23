@@ -26,7 +26,11 @@ function load(): Promise<KokoroTTS> {
       device: "wasm",
       progress_callback: (p: { status?: string; loaded?: number; total?: number; file?: string }) => {
         if (p.status === "progress" && p.total) postMessage({ type: "progress", file: p.file ?? "", loaded: p.loaded ?? 0, total: p.total });
+        if (p.status === "done" && p.file) postMessage({ type: "progress", file: p.file, done: true });
       },
+    }).then((model) => {
+      postMessage({ type: "loaded" });
+      return model;
     }).catch((e) => {
       tts = null;
       throw e;
