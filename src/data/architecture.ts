@@ -1,6 +1,6 @@
-// Employer-facing summary of the BLS platform design (target design revision 6).
-// Derived from the private defence pack with interview answers, weak-spot notes
-// and compromise scenarios removed. Keep "today" and "planned" apart when editing.
+// Public summary of the BLS platform design (target design revision 6).
+// Generated from the private design notes; unfixed security findings and
+// personal notes are excluded. Conventions: docs/conventions.md. Keep "today" and "planned" apart when editing.
 
 export type DecisionStatus = "today" | "planned" | "review" | "progress";
 
@@ -122,7 +122,7 @@ export const DECISIONS: Decision[] = [
     "alternatives": [
       {
         "option": "All in Azure",
-        "reason": "Realistic for an employer, but impossible inside £50 with a cluster that runs around the clock."
+        "reason": "Matches a production layout, but impossible inside £50 with a cluster that runs around the clock."
       },
       {
         "option": "All at home",
@@ -214,7 +214,7 @@ export const DECISIONS: Decision[] = [
   },
   {
     "id": "identity",
-    "code": "ID",
+    "code": "D-20",
     "layer": "Security",
     "title": "Hybrid identity with Conditional Access and PIM",
     "status": "planned",
@@ -222,7 +222,7 @@ export const DECISIONS: Decision[] = [
     "target": "Step 4, in the new tenant against a lab domain with synthetic users",
     "verdict": "Entra Cloud Sync from a lab domain, one OU only, with password hash sync. Administrators are cloud-only and never synced. Conditional Access in Terraform: phishing-resistant sign-in for admins, MFA for everyone, legacy protocols blocked. PIM makes roles eligible and time-limited. Two emergency accounts with their own hardware keys, excluded from policies that could block them, raise an alert on every use.",
     "why": [
-      "Identity is the real perimeter in Azure, and it’s what Azure roles are interviewed on.",
+      "Identity is the real perimeter in Azure: most controls depend on who or what is signed in.",
       "Password hash sync means cloud sign-in still works when the lab is off.",
       "Cloud-only admins mean a compromised domain controller can’t lead to the tenant.",
       "PIM removes standing privilege: a stolen admin session expires."
@@ -355,7 +355,7 @@ export const DECISIONS: Decision[] = [
   },
   {
     "id": "runner",
-    "code": "Ops",
+    "code": "D-21",
     "layer": "Delivery",
     "title": "Private pipeline and self-hosted runner for the homelab",
     "status": "planned",
@@ -410,7 +410,7 @@ export const DECISIONS: Decision[] = [
     "alternatives": [
       {
         "option": "Flux",
-        "reason": "Equally valid. Argo CD was chosen for its UI and multi-cluster ApplicationSets, which are easier to demo and match common job adverts."
+        "reason": "Equally valid. Argo CD was chosen for its UI and multi-cluster ApplicationSets."
       },
       {
         "option": "Push from CI with kubectl or helm",
@@ -500,7 +500,7 @@ export const DECISIONS: Decision[] = [
     ],
     "alternatives": [
       {
-        "option": "Gatekeeper (PR 32)",
+        "option": "Gatekeeper (BLS-platform#32)",
         "reason": "Dropped. Rego in-cluster adds a webhook for rules the built-in controls already cover."
       },
       {
@@ -624,11 +624,11 @@ export const DECISIONS: Decision[] = [
       },
       {
         "option": "Tailscale or a VPN only",
-        "reason": "Fine for the operator, but no public demo for reviewers."
+        "reason": "Fine for the operator, but public endpoints such as the status page need an internet-facing route."
       }
     ],
     "tradeoffs": [
-      "Proprietary edge. The exit is a VPN through pfSense, and the public demo goes offline."
+      "Proprietary edge. The exit is a VPN through pfSense, and public endpoints go offline until they are re-routed."
     ],
     "failureModes": [
       {
@@ -688,7 +688,7 @@ export const DECISIONS: Decision[] = [
   },
   {
     "id": "aws",
-    "code": "AWS",
+    "code": "D-22",
     "layer": "Cloud",
     "title": "One EKS session, signed in with OIDC",
     "status": "planned",
@@ -696,7 +696,7 @@ export const DECISIONS: Decision[] = [
     "target": "Step 8: one session",
     "verdict": "One session proves the pipeline and charts aren’t tied to Azure. GitHub signs in through OIDC to a role limited to this repo’s main environment. The pipeline creates a small EKS cluster, deploys the same chart, and deletes everything in a final step that always runs. The only persistent AWS resource is the role.",
     "why": [
-      "UK adverts ask for AWS more than anything else, and AKS alone doesn’t answer that.",
+      "AKS alone can’t show that the pipeline and charts work outside Azure.",
       "Signing in with OIDC repeats the Azure pattern, so there are still no stored keys."
     ],
     "alternatives": [
@@ -779,7 +779,7 @@ export const DECISIONS: Decision[] = [
       },
       {
         "option": "Salt or Puppet",
-        "reason": "Agents to run. Ansible is agentless and in more job adverts."
+        "reason": "Agents to run. Ansible is agentless."
       }
     ],
     "tradeoffs": [
@@ -835,16 +835,16 @@ export const DECISIONS: Decision[] = [
   },
   {
     "id": "cicd",
-    "code": "CI",
+    "code": "D-23",
     "layer": "Delivery",
     "title": "Three CI tools, one applier",
     "status": "progress",
-    "today": "GitHub Actions only. The GitLab mirror and pipeline are in review (PR 41, ADR-028 proposed), and Semgrep scanning is being added",
+    "today": "GitHub Actions only. The GitLab mirror and pipeline are in review (BLS-platform#41, ADR-028 proposed), and Semgrep scanning is in review (BLS-platform#42, ADR-029 proposed)",
     "target": "GitLab verify and build next. Azure DevOps plan pipeline in step 5",
     "verdict": "GitHub Actions is the only system that applies changes. GitLab CI only verifies and builds (lint, Terraform and OpenTofu validate, Checkov, Trivy, Semgrep) and holds no infrastructure credentials. One Azure DevOps pipeline runs the landing-zone plan with the read-only identity and never applies.",
     "why": [
       "Two systems applying to the same state could race. One applier means one set of powerful credentials.",
-      "It shows the same delivery pattern in the three tools that UK adverts ask for, without three routes to production."
+      "The same plan-and-check pattern runs in three CI tools, and only one of them applies changes."
     ],
     "alternatives": [
       {

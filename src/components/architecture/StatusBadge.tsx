@@ -2,8 +2,8 @@ import { StatusPill } from "@/components/ui/Tag";
 import type { DecisionStatus, StandardStatus } from "@/data/architecture";
 
 const DECISION: Record<DecisionStatus, { tone: "ok" | "warning" | "info"; label: string }> = {
-  today: { tone: "ok", label: "Running today" },
-  review: { tone: "warning", label: "Fix in review" },
+  today: { tone: "ok", label: "Running" },
+  review: { tone: "warning", label: "In review" },
   progress: { tone: "warning", label: "In progress" },
   planned: { tone: "info", label: "Planned" },
 };

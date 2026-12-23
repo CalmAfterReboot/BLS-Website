@@ -171,7 +171,7 @@ export default function ArchitecturePage() {
           <Reveal>
             <h2 id="standards" className="text-xl font-semibold text-text">Standards mapping</h2>
             <p className="mt-2 text-text-dim max-w-prose">
-              How the design lines up with the frameworks employers use. It is a mapping, not a claim of compliance,
+              How the design maps to published cloud and security frameworks. It is a mapping, not a claim of compliance,
               and departures are recorded with the trigger that would reverse them.
             </p>
           </Reveal>

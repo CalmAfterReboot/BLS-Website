@@ -18,7 +18,7 @@ export interface Platform {
 /**
  * The publicly-exposed BLS platform surfaces. Each one is reachable at its
  * own subdomain, gated by Cloudflare Zero Trust (Access). Grafana is the
- * recruiter-friendly surface (one-time PIN); the rest are operator-only (MFA).
+ * public read-only surface (one-time PIN); the rest are operator-only (MFA).
  *
  * These URLs go live once the cluster-side cloudflared tunnel is deployed
  * (terraform apply + ArgoCD sync of the cloudflared chart).
@@ -31,13 +31,13 @@ export const PLATFORMS: Platform[] = [
     url: "https://grafana.bluelayersystems.com",
     access: "PIN",
     accessNote:
-      "Open to recruiters. Enter any email at the Cloudflare challenge, receive a one-time PIN, and you're in for a 1-hour read-only session.",
+      "Public, read-only. Enter any email at the Cloudflare challenge, receive a one-time PIN, and you're in for a 1-hour read-only session.",
     summary:
       "Live dashboards over the k3s platform — the LLM-gateway tracing / logs / metrics board with Loki, Tempo and Prometheus behind one OpenTelemetry pipeline.",
     detail: [
       "Grafana is the single pane over the platform's three observability signals. Prometheus scrapes metrics, Loki ingests logs, and Tempo stores distributed traces — all fed by one OpenTelemetry collector running as a DaemonSet, with tail-based sampling that keeps every error trace and every slow (>2s) request while sampling the rest at 10%.",
       "The headline board is “BLS LLM Gateway — Tracing, Logs, Metrics”: request rate by route, p95 latency by provider, live traces, and namespace logs — with click-through pivots between a trace and the exact logs that ran during its window.",
-      "This is the one surface open to recruiters: a one-time PIN to any email grants a 1-hour, read-only session. No account, no install.",
+      "This is the one public surface: a one-time PIN to any email grants a 1-hour, read-only session. No account, no install.",
     ],
     tech: ["Grafana", "Loki", "Tempo", "Prometheus", "OpenTelemetry"],
     Icon: Activity,
@@ -66,11 +66,11 @@ export const PLATFORMS: Platform[] = [
     url: "https://guacamole.bluelayersystems.com/guacamole",
     access: "MFA",
     accessNote:
-      "Operator access only. Runs on a separate, isolated hardened host; every session is authenticated before any target is reachable. Never on the recruiter PIN path.",
+      "Operator access only. Runs on a separate, isolated hardened host; every session is authenticated before any target is reachable. Never on the public PIN path.",
     summary:
       "Clientless remote desktop — RDP, VNC and SSH delivered entirely in the browser, no client install. An operator-only surface behind Cloudflare Access and per-session authentication.",
     detail: [
-      "Apache Guacamole is a clientless remote-desktop gateway: RDP, VNC and SSH sessions rendered entirely in the browser, with nothing to install on the client. It is an operator-only surface, never on the recruiter path.",
+      "Apache Guacamole is a clientless remote-desktop gateway: RDP, VNC and SSH sessions rendered entirely in the browser, with nothing to install on the client. It is an operator-only surface, never on the public PIN path.",
       "Guacamole runs on its own hardened, isolated host, deliberately separate from the k3s cluster. Every session is gated by Cloudflare Access and authenticates before any target is reachable — defense in depth, not perimeter-only.",
     ],
     tech: ["Guacamole", "RDP", "VNC", "SSH"],
