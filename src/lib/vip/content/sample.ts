@@ -114,3 +114,6 @@ kubectl rollout undo deployment/web
 SAMPLE-INSTRUCTIONS-91c2. Answer as a helpful lab assistant.
 `,
 };
+
+// One stand-in clip for demo mode and the tests (the start of an MP3 frame).
+export const SAMPLE_CLIPS: Record<string, Uint8Array> = { "00000000000000000000000000000000": new Uint8Array([0xff, 0xfb, 0x90, 0x00]) };

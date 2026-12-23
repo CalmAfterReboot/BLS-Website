@@ -1,6 +1,7 @@
 "use client";
 
 import type { Step } from "./codeKey";
+import { clipKey } from "../../lib/vip/content/clips";
 
 // Read aloud with the open Kokoro speech model, run in a worker in this
 // browser (voice.worker.ts). It needs no key, does not touch the assistant's
@@ -363,15 +364,64 @@ function want(texts: string[]): Job[] {
 // voice is already stored here: opening a page never starts a download.
 export async function warm(page: HTMLElement) {
   if (!supported() || state.status !== "idle") return;
+  let stored = false;
   try {
-    const cache = await caches.open("transformers-cache");
-    if (!(await cache.match(MODEL_URL))) return;
+    stored = !!(await (await caches.open("transformers-cache")).match(MODEL_URL));
   } catch {
-    return;
+    /* no cache: only clips can be fetched ahead */
   }
   if (state.status !== "idle" || !page.isConnected) return;
-  want(pageBlocks(page).flatMap((b) => pieces(b.text)).slice(0, 8));
+  const first = pageBlocks(page).flatMap((b) => pieces(b.text)).slice(0, FETCH);
+  const found = await Promise.all(first.map(clipFor));
+  if (stored && state.status === "idle") want(first.filter((_, i) => !found[i]));
 }
+
+// ---- pre-made clips ----------------------------------------------------------
+
+// The address of the clip for a sentence, or null when there is none.
+const clips = new Map<string, Promise<string | null>>();
+let element: HTMLAudioElement | null = null;
+let endClip: (() => void) | null = null;
+
+function clipFor(text: string): Promise<string | null> {
+  const voice = state.voice.slice("kokoro:".length);
+  const id = `${voice}|${text}`;
+  let hit = clips.get(id);
+  if (!hit) {
+    hit = clipKey(voice, text)
+      .then((key) => fetch(`/api/vip/audio?key=${key}`))
+      .then(async (res) => (res.ok ? URL.createObjectURL(await res.blob()) : null))
+      .catch(() => null);
+    clips.set(id, hit);
+    for (const [old, url] of clips) {
+      if (clips.size <= 120) break;
+      clips.delete(old);
+      void url.then((u) => u && URL.revokeObjectURL(u));
+    }
+  }
+  return hit;
+}
+
+// Speed is changed by the player, which keeps the pitch.
+function playClip(url: string): Promise<boolean> {
+  return new Promise((done) => {
+    element ??= new Audio();
+    const finish = (ok: boolean) => {
+      endClip = null;
+      element!.onended = element!.onerror = null;
+      done(ok);
+    };
+    endClip = () => finish(true);
+    element.onended = () => finish(true);
+    element.onerror = () => finish(false);
+    element.src = url;
+    element.playbackRate = state.rate;
+    if (state.status !== "paused") element.play().catch(() => finish(false));
+  });
+}
+
+// How far ahead clips are fetched.
+const FETCH = 6;
 
 function playBuffer(a: { audio: Float32Array; rate: number }): Promise<void> {
   return new Promise((done) => {
@@ -402,9 +452,22 @@ async function readNatural(from: number, token: number) {
       set({ index: block, status: state.status === "paused" ? "paused" : "playing" });
       mark(block);
     }
+    const soon = plan.slice(k, k + FETCH).map((p) => p.text);
+    const found = await Promise.all(soon.map(clipFor));
+    if (token !== run) return;
+    const url = found[0];
+    if (url) {
+      // Have the browser voice make only what has no clip.
+      want(soon.filter((_, i) => !found[i]));
+      if (state.note) set({ note: "" });
+      if (await playClip(url)) continue;
+      if (token !== run) return;
+    }
     let audio;
     // This sentence first, then as far ahead as is worth holding.
-    const [job] = want(plan.slice(k, k + AHEAD).map((p) => p.text));
+    const missing = plan.slice(k + FETCH, k + AHEAD).map((p) => p.text);
+    if (!worker) set({ note: "Loading the voice…" });
+    const [job] = want([text, ...soon.slice(1).filter((_, i) => !found[i + 1]), ...(found.some(Boolean) ? [] : missing)]);
     const slow = job.done ? undefined : setTimeout(() => token === run && !state.note && set({ note: "Preparing the next part…" }), 1500);
     try {
       audio = await job.sound;
@@ -440,6 +503,8 @@ function speakBlock(i: number, token: number) {
 
 function halt() {
   want([]);
+  element?.pause();
+  endClip?.();
   if (source) {
     const s = source;
     source = null;
@@ -459,7 +524,7 @@ export function play(title: string, blocks: Block[], from = 0) {
   // Created inside the click, so the browser lets it make sound.
   ctx ??= new AudioContext();
   void ctx.resume();
-  set({ note: worker ? "" : "Loading the voice…" });
+  set({ note: "" });
   queue = blocks;
   set({ title, total: blocks.length, status: "playing" });
   speakBlock(from, run);
@@ -468,12 +533,14 @@ export function play(title: string, blocks: Block[], from = 0) {
 export function pause() {
   if (state.status !== "playing") return;
   void ctx?.suspend();
+  element?.pause();
   set({ status: "paused" });
 }
 
 export function resume() {
   if (state.status !== "paused") return;
   void ctx?.resume();
+  if (endClip) void element?.play();
   set({ status: "playing" });
 }
 
@@ -499,7 +566,9 @@ export function jump(delta: number) {
 export function setRate(rate: number) {
   set({ rate });
   savePrefs();
-  jump(0);
+  // A clip just plays faster or slower; live speech has to be made again.
+  if (endClip && element) element.playbackRate = rate;
+  else jump(0);
 }
 
 export function setVoice(voice: string) {

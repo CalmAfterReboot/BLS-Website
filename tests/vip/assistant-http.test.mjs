@@ -183,6 +183,20 @@ test("pictures: only the owner gets them, and only from an images folder", async
   }
 });
 
+test("lesson audio: only the owner gets clips, and only by their exact name", async () => {
+  const url = `${BASE}/api/vip/audio?key=${"0".repeat(32)}`;
+  assert.equal((await fetch(url)).status, 401);
+  assert.equal((await fetch(url, { headers: { cookie: await signIn("visitor") } })).status, 403);
+  const cookie = await signIn("owner");
+  const res = await fetch(url, { headers: { cookie } });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "audio/mpeg");
+  assert.match(res.headers.get("cache-control") ?? "", /private/);
+  for (const bad of ["1".repeat(32), "../README", "0".repeat(31), ""]) {
+    assert.equal((await fetch(`${BASE}/api/vip/audio?key=${encodeURIComponent(bad)}`, { headers: { cookie } })).status, 404, bad);
+  }
+});
+
 test("owner page shows the workspace buttons but carries no assistant settings", async () => {
   const res = await fetch(`${BASE}/vip/read/design/01-overview`, { headers: { cookie: await signIn("owner") } });
   const html = await res.text();
