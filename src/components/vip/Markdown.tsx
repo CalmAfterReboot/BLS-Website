@@ -5,6 +5,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Children, isValidElement, type ReactNode } from "react";
 import { resolveLink } from "@/lib/vip/content/paths";
+import { ReadAloudBar, ReadAloudButton } from "./ReadAloud";
 
 // Renders members Markdown. Raw HTML in the source is not rendered (react-markdown
 // default), so a page cannot inject script. Relative .md links go to the reader.
@@ -20,9 +21,11 @@ export const anchorId = (s: string) => s.toLowerCase().replace(/[^\w\s-]/g, "").
 export function Markdown({ source, path }: { source: string; path: string }) {
   const heading = (Tag: "h1" | "h2" | "h3" | "h4", cls: string) =>
     function H({ children }: { children?: ReactNode }) {
+      const title = text(children);
       return (
-        <Tag id={anchorId(text(children))} className={`${cls} scroll-mt-24`}>
+        <Tag id={anchorId(title)} className={`${cls} group/heading scroll-mt-24`}>
           {children}
+          {Tag !== "h4" && <ReadAloudButton title={title} whole={Tag === "h1"} />}
         </Tag>
       );
     };
@@ -62,7 +65,7 @@ export function Markdown({ source, path }: { source: string; path: string }) {
       })();
       return (
         <div className="my-5 rounded-lg border border-border bg-surface-2 overflow-hidden">
-          {lang && <div className="border-b border-border px-4 py-1.5 font-mono text-[11px] text-text-mute">{lang}</div>}
+          {lang && <div data-lang={lang} className="border-b border-border px-4 py-1.5 font-mono text-[11px] text-text-mute">{lang}</div>}
           <pre className="overflow-x-auto p-4">{children}</pre>
         </div>
       );
@@ -81,6 +84,7 @@ export function Markdown({ source, path }: { source: string; path: string }) {
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {source}
       </ReactMarkdown>
+      <ReadAloudBar />
     </div>
   );
 }
