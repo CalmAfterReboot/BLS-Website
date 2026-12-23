@@ -28,3 +28,23 @@ seconds it is replaced by one that uses a single thread (slower, but it
 starts), and the browser remembers this once it has worked
 (`bls-voice-one-thread` in local storage). If that stalls too, the player says
 which step stopped. The model stays stored in the browser between visits.
+
+## What can be read
+
+- A section, from the speaker beside its heading.
+- The whole page, from the button above it.
+- Only the highlighted text, with "Read" in the bar that appears.
+
+## Code blocks
+
+Code is not read symbol by symbol. A page's explanations are written ahead of
+time in the content repo, in `explain/<page path>.json`, as
+`{"<key>": "explanation"}` where the key is `codeKey()` of the block
+(`src/components/vip/codeKey.ts`). No model is called while reading. A block
+with no explanation, or one edited since it was written, falls back to the
+comments inside it.
+
+The value can also walk through the block, as a list of
+`[first line, last line, what to say]`. Those lines are highlighted while the
+words are spoken. "Walk me through this page" reads the page from the top,
+scrolling as it goes.

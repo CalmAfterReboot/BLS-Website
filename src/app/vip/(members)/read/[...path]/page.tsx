@@ -1,12 +1,27 @@
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/vip/guard";
-import { getStore } from "@/lib/vip/content/store";
+import { getStore, type ContentStore } from "@/lib/vip/content/store";
 import { isFolderPath, segmentsToPath } from "@/lib/vip/content/paths";
 import { courseTitles, folderView, neighbours, splitFrontMatter, titleFor, type Titles } from "@/lib/vip/content/tree";
 import { Breadcrumbs, FolderList, PageView } from "@/components/vip/Views";
+import { parseExplanations, type Explanations } from "@/components/vip/codeKey";
 import { StoreError } from "@/components/vip/StoreError";
 
 export const dynamic = "force-dynamic";
+
+// Plain explanations of a page's code blocks, written ahead of time and kept
+// beside the content in explain/<page>.json, keyed by codeKey(). Optional.
+async function readExplanations(store: ContentStore, file: string, body: string): Promise<Explanations> {
+  if (!body.includes("```")) return {};
+  try {
+    const found = await store.read(`explain/${file.replace(/\.md$/, ".json")}`);
+    const data: unknown = found ? JSON.parse(found.content) : {};
+    return parseExplanations(data);
+  } catch (e) {
+    console.error("explanations", file, e instanceof Error ? e.message : e);
+    return {};
+  }
+}
 
 export default async function ReadPage({ params }: { params: Promise<{ path: string[] }> }) {
   const { path: segs } = await params;
@@ -26,7 +41,8 @@ export default async function ReadPage({ params }: { params: Promise<{ path: str
       if (!doc) notFound();
       const { front, body } = splitFrontMatter(doc.content);
       const n = neighbours(all, file);
-      return <PageView path={file} body={body} front={front} prev={n.prev} next={n.next} position={n} siblings={n.siblings} titles={titles} />;
+      const explanations = await readExplanations(store, file, body);
+      return <PageView path={file} body={body} front={front} prev={n.prev} next={n.next} position={n} siblings={n.siblings} titles={titles} explanations={explanations} />;
     }
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e) throw e; // let notFound() through

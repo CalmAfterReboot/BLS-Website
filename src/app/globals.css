@@ -124,3 +124,10 @@ html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
   border-radius: 2px;
   background: rgb(var(--c-accent));
 }
+/* A line of code being explained: inside a scrolling box, so no side bar. */
+code [data-line].read-aloud-current {
+  background: rgb(var(--c-accent) / 0.22);
+}
+code [data-line].read-aloud-current::before {
+  content: none;
+}
