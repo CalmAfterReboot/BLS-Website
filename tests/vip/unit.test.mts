@@ -95,3 +95,53 @@ test("GitHub store: reads, writes base64 UTF-8 with the sha, maps conflicts, sen
     globalThis.fetch = realFetch;
   }
 });
+
+test("reading order: README first, numeric, and Next crosses from one step to the next", async () => {
+  const { sortPaths, neighbours } = await import("../../src/lib/vip/content/tree.ts");
+  const all = [
+    "course/steps/02-hosts/01-a.md",
+    "course/steps/01-holes/10-z.md",
+    "course/steps/01-holes/02-b.md",
+    "course/README.md",
+    "design/README.md",
+  ];
+  assert.deepEqual(sortPaths(all.filter((p) => p.startsWith("course/"))), [
+    "course/README.md",
+    "course/steps/01-holes/02-b.md",
+    "course/steps/01-holes/10-z.md",
+    "course/steps/02-hosts/01-a.md",
+  ]);
+  const n = neighbours(all, "course/steps/01-holes/10-z.md");
+  assert.equal(n.next, "course/steps/02-hosts/01-a.md");
+  assert.equal(n.prev, "course/steps/01-holes/02-b.md");
+  assert.deepEqual(n.siblings, ["course/steps/01-holes/02-b.md", "course/steps/01-holes/10-z.md"]);
+  assert.equal(neighbours(all, "design/README.md").next, null);
+});
+
+test("front matter: lists of sources are read, bad YAML and unsafe links are dropped", async () => {
+  const { splitFrontMatter, courseTitles } = await import("../../src/lib/vip/content/tree.ts");
+  const doc = "---\ntitle: T\nhours: 1.5\nvalidated:\n  - lint passes\nsources:\n  - title: Docs\n    url: https://example.com/x\n    kind: video\n    checked: 2026-12-22\n  - title: Bad\n    url: javascript:alert(1)\n---\n## Goal\n";
+  const { front, body } = splitFrontMatter(doc);
+  assert.equal(front.title, "T");
+  assert.equal(front.hours, "1.5");
+  assert.deepEqual(front.checks, ["lint passes"]);
+  assert.equal(front.sources.length, 2);
+  assert.equal(front.sources[0].checked, "2026-12-22");
+  assert.equal(front.sources[0].kind, "video");
+  assert.equal(front.sources[1].url, undefined);
+  assert.equal(body, "## Goal\n");
+  const bad = splitFrontMatter("---\n: [\n---\nbody");
+  assert.equal(bad.body, "body");
+  assert.deepEqual(bad.front.sources, []);
+  const t = courseTitles(JSON.stringify({ steps: [{ id: "01-x", title: "Step 1", lessons: [{ title: "L", path: "steps/01-x/01-l.md" }] }] }));
+  assert.equal(t["course/steps/01-x"], "Step 1");
+  assert.equal(t["course/steps/01-x/01-l.md"], "L");
+  assert.deepEqual(courseTitles("not json"), {});
+});
+
+test("folder view skips a folder that holds only folders", async () => {
+  const { folderView } = await import("../../src/lib/vip/content/tree.ts");
+  const v = folderView(["course/README.md", "course/steps/01-a/01.md", "course/steps/02-b/01.md", "course/steps/02-b/02.md"], "course");
+  assert.deepEqual(v.files.map((f) => f.path), ["course/README.md"]);
+  assert.deepEqual(v.folders.map((f) => [f.path, f.count]), [["course/steps/01-a", 1], ["course/steps/02-b", 2]]);
+});

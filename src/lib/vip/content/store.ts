@@ -1,7 +1,7 @@
 import "server-only";
 import { getVipConfig } from "../config";
 import { getGithubUserToken } from "../token";
-import { MAX_BYTES } from "./paths";
+import { MAX_BYTES, isContentPath } from "./paths";
 import { githubStore } from "./github";
 import { ConflictError, NotSignedInError, type ContentStore } from "./types";
 import { SAMPLE_FILES } from "./sample";
@@ -26,7 +26,7 @@ function sampleStore(): ContentStore {
   return {
     kind: "sample",
     async list() {
-      return [...mem.keys()].sort().map((path) => ({ path }));
+      return [...mem.keys()].filter(isContentPath).sort().map((path) => ({ path }));
     },
     async read(path) {
       const f = mem.get(path);

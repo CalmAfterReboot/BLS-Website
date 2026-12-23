@@ -53,7 +53,17 @@ title: First lesson (sample)
 step: 1
 months: 1-3
 hours: 2
-status: draft
+status: validated
+validated:
+  - "Sample check: script passes shellcheck"
+sources:
+  - title: Ansible documentation (sample)
+    url: https://docs.ansible.com/
+    kind: docs
+    checked: 2026-12-23
+  - title: A book chapter (sample)
+    kind: book
+    checked: not opened
 ---
 
 ## Goal
@@ -67,4 +77,8 @@ Show how a lesson with front matter renders.
 ansible --version
 \`\`\`
 `,
+  "course/index.json": JSON.stringify({
+    course: "Sample course",
+    steps: [{ id: "01-hosts", title: "Step 1: Hosts (sample)", lessons: [{ title: "First lesson (sample)", path: "steps/01-hosts/01-first-lesson.md" }] }],
+  }),
 };

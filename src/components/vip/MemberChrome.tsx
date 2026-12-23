@@ -3,8 +3,8 @@ import { LogOut, ShieldCheck } from "lucide-react";
 import { signOutAction } from "./actions";
 
 const LINKS = [
-  { href: "/vip", label: "Overview" },
-  { href: "/vip/read/design", label: "Design" },
+  { href: "/vip", label: "Start" },
+  { href: "/vip/read/design/README", label: "Design" },
   { href: "/vip/read/course", label: "Course" },
   { href: "/vip/read/defence", label: "Interview practice" },
   { href: "/vip/new", label: "New page" },
