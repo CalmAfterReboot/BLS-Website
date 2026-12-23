@@ -10,6 +10,8 @@ export interface Decision {
   area: string;
   title: string;
   status: DecisionStatus;
+  /** Set at request time from a passing run record in the platform repository. */
+  proof?: { date: string; url: string };
   what: string;
   why: string[];
   skills: string[];
@@ -60,7 +62,7 @@ export const DECISIONS: Decision[] = [
     id: "state-storage",
     area: "Cloud",
     title: "OpenTofu, with state stored in Azure and no shared keys",
-    status: "review",
+    status: "planned",
     what: "Infrastructure is applied with OpenTofu. Its state lives in Azure Storage, reached by identity rather than an account key, with one container per area.",
     why: [
       "There is no stored key to leak.",
@@ -68,14 +70,14 @@ export const DECISIONS: Decision[] = [
       "Modules are tested with both OpenTofu and Terraform, so either tool still works.",
     ],
     skills: ["Infrastructure as code", "Remote state design", "Least-privilege access"],
-    now: "Terraform in the old learning tenant. Pipeline fixes are in review.",
+    now: "Terraform in the old learning tenant. The pipelines now say where state is stored; the new tenant is not built yet.",
     next: "Identity-based state in the new tenant.",
   },
   {
     id: "pipeline-sign-in",
     area: "Delivery",
     title: "Pipelines sign in to Azure without stored secrets",
-    status: "review",
+    status: "planned",
     what: "GitHub pipelines sign in to Azure with OpenID Connect, using a separate identity for each job: one that can only read, one that applies changes, one that tears down, and so on.",
     why: [
       "No long-lived password sits in the pipeline.",
@@ -83,14 +85,14 @@ export const DECISIONS: Decision[] = [
       "No pipeline identity can grant permissions, so the pipeline cannot be used to gain more access.",
     ],
     skills: ["Workload identity federation", "Least-privilege design", "Secure pipeline design"],
-    now: "One shared identity with a stored secret. The move away from it is in review.",
+    now: "One shared identity with a stored secret, in the old learning tenant. The new identities come with the new tenant.",
     next: "Six separate identities, none able to grant permissions.",
   },
   {
     id: "ci-tools",
     area: "Delivery",
     title: "Three pipeline tools, only one of them applies changes",
-    status: "review",
+    status: "running",
     what: "GitHub Actions is the only tool that changes infrastructure. GitLab runs checks and builds. One Azure DevOps pipeline previews changes and never applies them.",
     why: [
       "Two tools applying changes to the same state could collide.",
@@ -98,14 +100,14 @@ export const DECISIONS: Decision[] = [
       "The same check-then-apply pattern is practised in all three tools.",
     ],
     skills: ["Continuous integration and delivery", "GitHub Actions", "GitLab", "Azure DevOps", "Security scanning in pipelines"],
-    now: "GitHub Actions only. The GitLab pipeline and Semgrep scanning are in review.",
+    now: "GitHub Actions, with Semgrep and secret scanning on every change. The GitLab pipeline is in the repository and starts once its access token is set.",
     next: "GitLab checks and builds, then an Azure DevOps preview pipeline.",
   },
   {
     id: "gateway",
     area: "Application",
     title: "Language model gateway: harden now, rewrite in Go later",
-    status: "review",
+    status: "running",
     what: "A small gateway checks keys and sits in front of LiteLLM and Ollama. LiteLLM is never exposed directly.",
     why: [
       "LiteLLM's own key check had a serious security flaw in 2026, so it should not face the internet.",
@@ -113,7 +115,7 @@ export const DECISIONS: Decision[] = [
       "A Go rewrite adds per-key rate limits and a fast, small image.",
     ],
     skills: ["Application security", "Gateway design", "Go"],
-    now: "Python gateway in front of LiteLLM. Hardening fixes are in review.",
+    now: "Python gateway in front of LiteLLM. Blank keys are refused, LiteLLM has its own master key, and the unused cache is gone.",
     next: "Go gateway with per-key rate limits.",
   },
   {

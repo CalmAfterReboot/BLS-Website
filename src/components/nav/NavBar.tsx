@@ -23,7 +23,14 @@ const NAV_ITEMS: NavItem[] = [
   ...(features.showAbout ? [{ id: "about", label: "About", href: "/about" }] : []),
 ];
 
-export function NavBar() {
+const COURSE: NavItem = { id: "course", label: "Course", href: "/vip/read/course" };
+
+/**
+ * `members` is true only when the private area is switched on. The Course link
+ * then appears for a signed-in owner (only the owner can sign in), and never
+ * for visitors, who would meet only a sign-in page.
+ */
+export function NavBar({ members = false }: { members?: boolean }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -36,6 +43,20 @@ export function NavBar() {
   }, []);
 
   useEffect(() => setMobileOpen(false), [pathname]);
+
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    if (!members) return;
+    let live = true;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => live && setSignedIn(Boolean(s?.user)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [members, pathname]);
+  const items: NavItem[] = signedIn ? [...NAV_ITEMS, COURSE] : NAV_ITEMS;
 
   const isActive = (item: NavItem) =>
     (pathname === item.href || pathname.startsWith(`${item.href}/`));
@@ -59,7 +80,7 @@ export function NavBar() {
         </Link>
 
         <div className="hidden md:flex items-center gap-1">
-          {NAV_ITEMS.map((item) => (
+          {items.map((item) => (
             <Link
               key={item.id}
               href={item.href}
@@ -95,7 +116,7 @@ export function NavBar() {
       {mobileOpen && (
         <div id="mobile-menu" className="md:hidden border-t border-border">
           <div className="flex flex-col px-6 py-4 gap-1">
-            {[...NAV_ITEMS, { id: "contact", label: "Get in touch", href: "/contact" }].map((item) => (
+            {[...items, { id: "contact", label: "Get in touch", href: "/contact" }].map((item) => (
               <Link
                 key={item.id}
                 href={item.href}

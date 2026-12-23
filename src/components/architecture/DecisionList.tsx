@@ -32,6 +32,17 @@ function DecisionCard({ d }: { d: Decision }) {
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <span className="text-xs text-text-mute">{d.area}</span>
           <DecisionBadge status={d.status} />
+          {d.proof && (
+            <a
+              href={d.proof.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="text-xs text-status-ok underline underline-offset-2 hover:text-text"
+            >
+              Proven {d.proof.date}
+            </a>
+          )}
         </div>
         <div className="flex items-start justify-between gap-4">
           <h3 className="font-medium text-text text-lg leading-snug">{d.title}</h3>
