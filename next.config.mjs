@@ -8,13 +8,13 @@ const isDev = process.env.NODE_ENV !== "production";
 // - GitHub avatars are the only remote images → img-src
 // - 'unsafe-inline' is required for Next's streaming bootstrap script and the
 //   app's inline style attributes; 'unsafe-eval' is added in dev only (HMR).
-const csp = [
+const policy = ({ wasm = false, connect = "'self'" } = {}) => [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${wasm ? " 'wasm-unsafe-eval'" : ""}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://avatars.githubusercontent.com https://raw.githubusercontent.com",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src ${connect}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   // OAuth sign-in for the members area posts to /vip/sign-in, which redirects
@@ -23,6 +23,14 @@ const csp = [
   "object-src 'none'",
   "upgrade-insecure-requests",
 ].join("; ");
+const csp = policy();
+
+// The members area's natural voice runs the open Kokoro speech model in a
+// worker: it needs WebAssembly ('wasm-unsafe-eval') and downloads the model
+// once from Hugging Face (huggingface.co, which redirects file downloads to
+// *.hf.co). Only the private pages and the script chunks (whose policy applies
+// only when one runs as a worker) get this; public pages keep the strict one.
+const voiceCsp = policy({ wasm: true, connect: "'self' https://huggingface.co https://*.hf.co" });
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
@@ -46,7 +54,22 @@ const nextConfig = {
     optimizePackageImports: ["lucide-react", "motion"],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // Later entries override earlier ones for the same header.
+    // Cross-origin isolation lets the voice model use several processor
+    // threads (shared memory). "credentialless" keeps cross-origin images
+    // such as GitHub avatars working without them opting in.
+    const isolated = [
+      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+      { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
+    ];
+    const voice = [{ key: "Content-Security-Policy", value: voiceCsp }, ...isolated];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/vip", headers: voice },
+      { source: "/vip/:path*", headers: voice },
+      { source: "/_next/static/chunks/:path*", headers: voice },
+      { source: "/vip-tts/:path*", headers: isolated },
+    ];
   },
 };
 

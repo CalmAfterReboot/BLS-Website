@@ -1,25 +1,16 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type MouseEvent } from "react";
-import { Pause, Play, SkipBack, SkipForward, Square, Volume2 } from "lucide-react";
+import { useEffect, useSyncExternalStore, type MouseEvent } from "react";
+import { Pause, Play, SkipBack, SkipForward, Square, Volume2, X } from "lucide-react";
 import * as speech from "./readAloud";
 
 // A play button beside each heading, and one small player while reading.
-// Hidden entirely where the browser has no speech.
 
 function useSpeech() {
   return useSyncExternalStore(speech.subscribe, speech.getState, speech.getServerState);
 }
 
-function useSupported() {
-  const [ok, setOk] = useState(false);
-  useEffect(() => setOk(speech.supported()), []);
-  return ok;
-}
-
 export function ReadAloudButton({ title, whole }: { title: string; whole?: boolean }) {
-  const ok = useSupported();
-  if (!ok) return null;
   const label = whole ? "Read the whole page aloud" : `Read the section “${title}” aloud`;
   const start = (e: MouseEvent<HTMLButtonElement>) => {
     const heading = e.currentTarget.closest("h1, h2, h3, h4");
@@ -43,18 +34,10 @@ const RATES = [0.8, 1, 1.25, 1.5, 1.75];
 
 export function ReadAloudBar() {
   const s = useSpeech();
-  const [list, setList] = useState<SpeechSynthesisVoice[]>([]);
 
   useEffect(() => {
-    if (!speech.supported()) return;
     speech.loadPrefs();
-    const load = () => setList(speech.voices());
-    load();
-    speechSynthesis.addEventListener("voiceschanged", load);
-    return () => {
-      speechSynthesis.removeEventListener("voiceschanged", load);
-      speech.stop();
-    };
+    return () => speech.stop();
   }, []);
 
   useEffect(() => {
@@ -69,14 +52,26 @@ export function ReadAloudBar() {
   if (s.status === "idle") return null;
 
   const btn = "inline-flex h-8 w-8 items-center justify-center rounded-md text-text-dim hover:bg-surface-2 hover:text-text";
-  const current = list.find((v) => v.voiceURI === s.voice) ?? list[0];
+
+  const frame = "fixed bottom-20 left-1/2 z-40 flex w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm shadow-xl xl:bottom-6";
+
+  if (s.status === "failed") {
+    return (
+      <div role="alert" aria-label="Read aloud" data-read-skip className={frame}>
+        <p className="mx-2 min-w-0 flex-1 text-text-dim">{s.note}</p>
+        <button type="button" className={btn} onClick={speech.stop} aria-label="Close" title="Close (Escape)">
+          <X size={15} aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
       role="region"
       aria-label="Read aloud"
       data-read-skip
-      className="fixed bottom-20 left-1/2 z-40 flex w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm shadow-xl xl:bottom-6"
+      className={frame}
     >
       <button type="button" className={btn} onClick={() => speech.jump(-1)} aria-label="Previous paragraph" title="Previous paragraph">
         <SkipBack size={15} aria-hidden="true" />
@@ -103,6 +98,7 @@ export function ReadAloudBar() {
           {s.index + 1} of {s.total}
           {s.status === "paused" && " · paused"}
         </p>
+        {s.note && <p className="truncate text-[11px] text-text-dim" title={s.note}>{s.note}</p>}
       </div>
 
       <label className="sr-only" htmlFor="read-aloud-rate">Speed</label>
@@ -116,23 +112,17 @@ export function ReadAloudBar() {
           <option key={r} value={r}>{r}×</option>
         ))}
       </select>
-      {list.length > 1 && (
-        <>
-          <label className="sr-only" htmlFor="read-aloud-voice">Voice</label>
-          <select
-            id="read-aloud-voice"
-            value={current?.voiceURI ?? ""}
-            onChange={(e) => speech.setVoice(e.target.value)}
-            className="hidden h-8 max-w-[10rem] truncate rounded-md border border-border bg-surface-2 px-1.5 text-xs text-text sm:block"
-          >
-            {list.map((v) => (
-              <option key={v.voiceURI} value={v.voiceURI}>
-                {v.name.replace(/^Microsoft /, "").replace(/ Online \(Natural\)/, " (natural)")} · {v.lang}
-              </option>
-            ))}
-          </select>
-        </>
-      )}
+      <label className="sr-only" htmlFor="read-aloud-voice">Voice</label>
+      <select
+        id="read-aloud-voice"
+        value={s.voice}
+        onChange={(e) => speech.setVoice(e.target.value)}
+        className="hidden h-8 max-w-[11rem] truncate rounded-md border border-border bg-surface-2 px-1.5 text-xs text-text sm:block"
+      >
+        {speech.NATURAL.map((v) => (
+          <option key={v.id} value={v.id}>{v.name}</option>
+        ))}
+      </select>
     </div>
   );
 }
