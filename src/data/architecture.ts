@@ -46,8 +46,8 @@ export const DECISIONS: Decision[] = [
     "title": "Talos Linux instead of k3s",
     "status": "planned",
     "today": "k3s with three control planes and two workers, installed by hand. It can’t yet be rebuilt from Git.",
-    "target": "Step 6, months 13–16: Talos + Cilium built beside k3s, then cut over. k3s is pinned in step 1 and kept until then",
-    "verdict": "Rebuild the cluster on Talos Linux with Cilium (three control planes, two workers), defined in OpenTofu. Keep a throwaway kubeadm cluster, built by Ansible, for the CKA and to learn what Talos hides.",
+    "target": "Step 6: Talos + Cilium built beside k3s, then cut over. k3s is pinned in step 1 and kept until then",
+    "verdict": "Rebuild the cluster on Talos Linux with Cilium (three control planes, two workers), defined in OpenTofu. Keep a throwaway kubeadm cluster, built by Ansible, to practise cluster builds and learn what Talos hides.",
     "why": [
       "Talos doesn’t replace Kubernetes. It’s an operating system that runs upstream Kubernetes. k3s is Kubernetes too. The real choice is how the nodes are built and maintained.",
       "Today’s k3s can’t be rebuilt from Git: it was installed by hand, it’s unpinned and it has no backups. It has to be rebuilt whatever is chosen, and nothing on it holds data, so now is the cheapest time.",
@@ -62,7 +62,7 @@ export const DECISIONS: Decision[] = [
       },
       {
         "option": "kubeadm on Ubuntu (revision 1’s verdict)",
-        "reason": "It’s what the CKA tests. But a permanent kubeadm cluster means patching five operating systems and running upgrades by hand for two years. The learning moves to a throwaway lab instead, where it costs nothing to break."
+        "reason": "It’s the standard upstream install. But a permanent kubeadm cluster means patching five operating systems and running upgrades by hand for two years. The learning moves to a throwaway lab instead, where it costs nothing to break."
       },
       {
         "option": "RKE2",
@@ -159,7 +159,7 @@ export const DECISIONS: Decision[] = [
     "title": "Hub-and-spoke, with a firewall that exists only in sessions",
     "status": "planned",
     "today": "Hub and spoke in the learning tenant, with the firewall and gateway subnets reserved but empty.",
-    "target": "Step 3, months 4–6: rebuilt in the new tenant, with firewall and private-endpoint sessions",
+    "target": "Step 3: rebuilt in the new tenant, with firewall and private-endpoint sessions",
     "verdict": "Hub-and-spoke, not Virtual WAN. The networks, peering, NSGs and a route table that sends all spoke traffic to the firewall’s address are always on, because they cost nothing idle. Azure Firewall Basic, a private endpoint with its DNS zone and a test VM exist only during sessions of at most four hours. When the firewall is gone, the spoke has no way out.",
     "why": [
       "Two networks in one region don’t need a managed transit hub.",
@@ -208,7 +208,7 @@ export const DECISIONS: Decision[] = [
     "build": [
       "Always on: hub and spoke networks, peering, NSGs, a route table to the firewall’s address",
       "Sessions: Firewall Basic with its policy in code, a private endpoint for a session storage account with its private DNS zone, one small VM with no public address",
-      "Proof (month 6, every session): an allowed name works, an unlisted one is refused and logged, storage answers only on its private address, and with the firewall deleted nothing gets out",
+      "Proof (step 3, every session): an allowed name works, an unlisted one is refused and logged, storage answers only on its private address, and with the firewall deleted nothing gets out",
       "AKS keeps its own outbound path, so AKS sessions don’t need the firewall"
     ]
   },
@@ -219,7 +219,7 @@ export const DECISIONS: Decision[] = [
     "title": "Hybrid identity with Conditional Access and PIM",
     "status": "planned",
     "today": "Learning tenant with security defaults. No Conditional Access, PIM or synced domain",
-    "target": "Step 4, months 7–9, in the new tenant against a lab domain with synthetic users",
+    "target": "Step 4, in the new tenant against a lab domain with synthetic users",
     "verdict": "Entra Cloud Sync from a lab domain, one OU only, with password hash sync. Administrators are cloud-only and never synced. Conditional Access in Terraform: phishing-resistant sign-in for admins, MFA for everyone, legacy protocols blocked. PIM makes roles eligible and time-limited. Two emergency accounts with their own hardware keys, excluded from policies that could block them, raise an alert on every use.",
     "why": [
       "Identity is the real perimeter in Azure, and it’s what Azure roles are interviewed on.",
@@ -243,7 +243,7 @@ export const DECISIONS: Decision[] = [
     ],
     "tradeoffs": [
       "Licences: Conditional Access needs Entra ID P1 and PIM needs P2 for every account they cover. Drills run in one free P2 trial, then one P2 licence is kept for the admin account, about £8 a month.",
-      "The sync agent needs Windows Server with the desktop. An agent that stays off for about ten days is removed, so the lab runs weekly in months 7–9.",
+      "The sync agent needs Windows Server with the desktop. An agent that stays off for about ten days is removed, so the lab runs weekly in step 4.",
       "Sentinel and paid Defender plans stay out. They’re design topics, not running services."
     ],
     "failureModes": [
@@ -258,7 +258,7 @@ export const DECISIONS: Decision[] = [
     ],
     "build": [
       "The Entra root runs from the workstation, because it can lock everyone out",
-      "Proof by month 9: a weaker admin sign-in refused, a PIM role gone after it expires, an emergency sign-in that raises an alert, and a synced user signing in with the domain controller off",
+      "Proof by the end of step 4: a weaker admin sign-in refused, a PIM role gone after it expires, an emergency sign-in that raises an alert, and a synced user signing in with the domain controller off",
       "Lab domain built by Ansible"
     ]
   },
@@ -269,7 +269,7 @@ export const DECISIONS: Decision[] = [
     "title": "OpenTofu with state in Azure Storage",
     "status": "review",
     "today": "Terraform with azurerm 3.x in the learning tenant. Pipeline fixes are in review.",
-    "target": "Step 3, months 4–6: Entra-authenticated state, one container per root, azurerm 5.x",
+    "target": "Step 3: Entra-authenticated state, one container per root, azurerm 5.x",
     "verdict": "Apply with OpenTofu, and test modules with both OpenTofu and Terraform. State lives in Azure Storage with Entra authentication, shared keys disabled and one container per root. No client-side state encryption.",
     "why": [
       "No static backend credential: access is by identity, not by an account key.",
@@ -318,7 +318,7 @@ export const DECISIONS: Decision[] = [
     "title": "CI signs in to Azure with OIDC, one identity per job",
     "status": "review",
     "today": "One service principal for CI. Moving to OIDC removes the stored credential.",
-    "target": "Step 3, months 4–6: six identities, OIDC federated credentials, nothing in CI can grant roles",
+    "target": "Step 3: six identities, OIDC federated credentials, nothing in CI can grant roles",
     "verdict": "GitHub OIDC federated credentials, with one identity per trigger: Plan (pull requests, read-only), Apply (main, through a protected environment), Homelab (private repo), Azure DevOps plan (read-only), Teardown (Azure Automation), and Bootstrap (by hand, the only one that can grant roles).",
     "why": [
       "Removes ARM_CLIENT_SECRET, so there’s no long-lived secret to leak.",
@@ -360,7 +360,7 @@ export const DECISIONS: Decision[] = [
     "title": "Private pipeline and self-hosted runner for the homelab",
     "status": "planned",
     "today": "No pipeline reaches the homelab. Ansible and the cluster installs run by hand",
-    "target": "Step 2, months 1–3: private bls-ops repo with its runner VM",
+    "target": "Step 2: private bls-ops repo with its runner VM",
     "verdict": "A small private repo, bls-ops, holds the real inventory and the workflows that change the homelab. Its runner VM connects out to GitHub, checks out the public repo’s protected main at a fixed commit, and makes changes only by manual dispatch.",
     "why": [
       "GitHub warns against self-hosted runners on public repos, because a fork’s pull request could run code on them.",
@@ -400,10 +400,10 @@ export const DECISIONS: Decision[] = [
     "title": "Argo CD manages itself; ApplicationSet targets by label",
     "status": "planned",
     "today": "Argo CD installed by hand and not yet managed from Git. One ApplicationSet targets every cluster.",
-    "target": "Step 6, months 13–16: Argo CD self-managed from a pinned chart, with one AppProject per domain",
+    "target": "Step 6: Argo CD self-managed from a pinned chart, with one AppProject per domain",
     "verdict": "Argo CD manages itself from a pinned chart, with values, RBAC and Entra SSO in Git. One AppProject per domain. ApplicationSets select clusters by label, and each workload lists its targets. Break-glass is argocd login --core.",
     "why": [
-      "The GitOps control plane is the one thing not in Git today. That’s the biggest drift risk. It stays that way until month 16.",
+      "The GitOps control plane is the one thing not in Git today. That’s the biggest drift risk. It stays that way until step 6.",
       "With every workload going to every cluster, a short-lived AKS would receive the homelab stack.",
       "Pull-based GitOps means the cluster credentials never leave the cluster, and CI holds no kubeconfig."
     ],
@@ -442,7 +442,7 @@ export const DECISIONS: Decision[] = [
     "title": "External Secrets + Key Vault with workload identity",
     "status": "planned",
     "today": "Sealed Secrets, sealed per cluster. A full restore on a new cluster has never been tested",
-    "target": "Step 6, months 13–16: External Secrets Operator reading Key Vault through workload identity federation",
+    "target": "Step 6: External Secrets Operator reading Key Vault through workload identity federation",
     "verdict": "Replace Sealed Secrets with External Secrets Operator reading Azure Key Vault, authenticated by workload identity federation, so there’s no cloud credential in the cluster. deletionPolicy: Retain.",
     "why": [
       "A Sealed Secret only decrypts on the cluster it was sealed for, so it can’t follow a workload to AKS.",
@@ -491,8 +491,8 @@ export const DECISIONS: Decision[] = [
     "title": "Default-deny network, and no policy engine yet",
     "status": "planned",
     "today": "NetworkPolicy in the gateway namespace only. No admission policy yet.",
-    "target": "Step 6, months 13–16: Cilium cluster-wide default-deny, restricted pod security, ValidatingAdmissionPolicy",
-    "verdict": "One Cilium cluster-wide default-deny for application namespaces, with explicit allows next to each workload. No policy engine yet: Pod Security Admission and ValidatingAdmissionPolicy cover today’s needs. Add Kyverno, with ImageValidatingPolicy only, when signed images exist (months 19–21). Rego stays in CI through Conftest.",
+    "target": "Step 6: Cilium cluster-wide default-deny, restricted pod security, ValidatingAdmissionPolicy",
+    "verdict": "One Cilium cluster-wide default-deny for application namespaces, with explicit allows next to each workload. No policy engine yet: Pod Security Admission and ValidatingAdmissionPolicy cover today’s needs. Add Kyverno, with ImageValidatingPolicy only, when signed images exist (step 8). Rego stays in CI through Conftest.",
     "why": [
       "Partial coverage gives false assurance, so the default must be deny everywhere.",
       "Built-in controls need no admission webhook, and a webhook can block a cold start.",
@@ -533,8 +533,8 @@ export const DECISIONS: Decision[] = [
     "title": "LLM gateway: fix now, replace with Go later",
     "status": "review",
     "today": "FastAPI gateway in front of LiteLLM and Ollama. Hardening fixes are in review.",
-    "target": "Now: fixes. Step 8, months 19–21: Go gateway with per-key rate limits",
-    "verdict": "Harden the current FastAPI gateway now: strict key checks, LiteLLM behind it with a master key and no database or Redis, reachable only from the gateway. In months 19–21 a Go gateway replaces FastAPI and applies per-key rate limits. Spend is capped at the provider.",
+    "target": "Now: fixes. Step 8: Go gateway with per-key rate limits",
+    "verdict": "Harden the current FastAPI gateway now: strict key checks, LiteLLM behind it with a master key and no database or Redis, reachable only from the gateway. In step 8 a Go gateway replaces FastAPI and applies per-key rate limits. Spend is capped at the provider.",
     "why": [
       "LiteLLM’s key check had a pre-login SQL injection in 2026 (CVE-2026-42208), so it shouldn’t be the edge.",
       "A master key needs no Postgres. That was tested on LiteLLM 1.114.2.",
@@ -552,7 +552,7 @@ export const DECISIONS: Decision[] = [
     ],
     "tradeoffs": [
       "Owning a gateway means maintaining code.",
-      "LiteLLM releases security fixes often, so it’s a review trigger: remove it if only one provider is in use by month 21."
+      "LiteLLM releases security fixes often, so it’s a review trigger: remove it if only one provider is in use by the end of step 8."
     ],
     "failureModes": [
       {
@@ -571,7 +571,7 @@ export const DECISIONS: Decision[] = [
     "title": "Storage and recovery: Proxmox CSI and Velero",
     "status": "planned",
     "today": "No persistent volumes yet. Nothing stateful runs on the cluster.",
-    "target": "Step 6, months 13–16: Proxmox CSI on SSD, Velero to Azure Blob, encrypted etcd snapshots, timed restore",
+    "target": "Step 6: Proxmox CSI on SSD, Velero to Azure Blob, encrypted etcd snapshots, timed restore",
     "verdict": "Proxmox CSI for volumes, on the SSD pool only. Velero file-level backup to Azure Blob, with our own repository password. No CSI snapshots. etcd snapshots are encrypted before upload, and the backup account keeps deleted blobs for 14 days.",
     "why": [
       "Longhorn or Ceph replicas on one host add no resilience.",
@@ -648,8 +648,8 @@ export const DECISIONS: Decision[] = [
     "title": "Ephemeral AKS with a 4-hour TTL",
     "status": "planned",
     "today": "AKS torn down. It used kubenet, was registered with Argo CD by hand, and wasn’t attached to the hub",
-    "target": "Step 5, months 10–12: first sessions on their own. Step 7, months 17–18: AKS joins Argo CD through Key Vault",
-    "verdict": "AKS only in sessions: Azure CNI Overlay, workload identity, its own subnet and NSG, an expires-at tag, and a 4-hour TTL enforced by an Azure Automation runbook every 3 hours. The first sessions (months 10–12) stand alone, with a node pool upgrade under load. From months 17–18, Argo CD learns about each cluster through a registration vault and External Secrets.",
+    "target": "Step 5: first sessions on their own. Step 7: AKS joins Argo CD through Key Vault",
+    "verdict": "AKS only in sessions: Azure CNI Overlay, workload identity, its own subnet and NSG, an expires-at tag, and a 4-hour TTL enforced by an Azure Automation runbook every 3 hours. The first sessions (step 5) stand alone, with a node pool upgrade under load. From step 7, Argo CD learns about each cluster through a registration vault and External Secrets.",
     "why": [
       "Kubenet retires on 31 March 2028, before the sessions are due.",
       "The workload subnet denies all outbound, so AKS nodes couldn’t start there.",
@@ -681,7 +681,7 @@ export const DECISIONS: Decision[] = [
       }
     ],
     "build": [
-      "Proof by month 12: a node pool upgraded under load with no failed requests, then the timer deletes the cluster",
+      "Proof by the end of step 5: a node pool upgraded under load with no failed requests, then the timer deletes the cluster",
       "The permanent empty AKS resource group keeps its role assignments, which CI can’t recreate",
       "The cluster secret uses deletionPolicy: Delete, so the registration disappears with the vault entry"
     ]
@@ -693,7 +693,7 @@ export const DECISIONS: Decision[] = [
     "title": "One EKS session, signed in with OIDC",
     "status": "planned",
     "today": "No AWS",
-    "target": "Step 8, months 19–21: one session",
+    "target": "Step 8: one session",
     "verdict": "One session proves the pipeline and charts aren’t tied to Azure. GitHub signs in through OIDC to a role limited to this repo’s main environment. The pipeline creates a small EKS cluster, deploys the same chart, and deletes everything in a final step that always runs. The only persistent AWS resource is the role.",
     "why": [
       "UK adverts ask for AWS more than anything else, and AKS alone doesn’t answer that.",
@@ -719,7 +719,7 @@ export const DECISIONS: Decision[] = [
       }
     ],
     "build": [
-      "Proof by month 21: OIDC to AWS, one EKS cluster running the same chart, deleted in the same run, and an empty leak check the next morning"
+      "Proof by the end of step 8: OIDC to AWS, one EKS cluster running the same chart, deleted in the same run, and an empty leak check the next morning"
     ]
   },
   {
@@ -729,8 +729,8 @@ export const DECISIONS: Decision[] = [
     "title": "Alerting with an external watchdog",
     "status": "planned",
     "today": "Prometheus rules only. No paging yet, and metrics are ephemeral.",
-    "target": "Months 7–9: first SLO and burn-rate alert. Step 6: Alertmanager with a dead-man’s switch. Months 22–24: logs, traces, more SLOs",
-    "verdict": "Turn Alertmanager on. Critical alerts go to one channel, and a watchdog alert reports to a heartbeat service outside the house. One SLO with a burn-rate alert arrives in months 7–9. Logs, traces and more SLOs come in months 22–24.",
+    "target": "Step 4: first SLO and burn-rate alert. Step 6: Alertmanager with a dead-man’s switch. Step 9: logs, traces, more SLOs",
+    "verdict": "Turn Alertmanager on. Critical alerts go to one channel, and a watchdog alert reports to a heartbeat service outside the house. One SLO with a burn-rate alert arrives in step 4. Logs, traces and more SLOs come in step 9.",
     "why": [
       "A dead host can’t send its own alert.",
       "Alerts nobody receives aren’t monitoring."
@@ -755,7 +755,7 @@ export const DECISIONS: Decision[] = [
       }
     ],
     "build": [
-      "Audit alerts for a shell in a pod or a new admin role binding within five minutes (month 24)"
+      "Audit alerts for a shell in a pod or a new admin role binding within five minutes (step 9)"
     ]
   },
   {
@@ -765,7 +765,7 @@ export const DECISIONS: Decision[] = [
     "title": "Ansible and Packer for every machine that isn’t Talos",
     "status": "planned",
     "today": "One hardening role in two copies that have drifted apart. The VM template was built by hand. No Molecule, no Packer",
-    "target": "Step 2, months 1–3: roles, Molecule, Ubuntu template, runner. Windows DC by month 9. Patching and VM drift checks by month 12",
+    "target": "Step 2: roles, Molecule, Ubuntu template, runner. Windows DC by the end of step 4. Patching and VM drift checks by the end of step 5",
     "verdict": "Five tested roles: Linux baseline, Ollama, automation runner, kubeadm node and Windows domain controller. Packer templates are rebuilt monthly with the same roles. Weekly check-and-diff drift runs, and monthly batched patching that stops on the first failure. Proxmox is reached through a scoped API token, with no root password.",
     "why": [
       "Talos removes OS work from the cluster, so the automation experience moves to a real fleet where it’s worth doing.",
@@ -808,7 +808,7 @@ export const DECISIONS: Decision[] = [
     "title": "Supply chain: pin now, sign later",
     "status": "planned",
     "today": "Images and actions pinned by tag. Digests and commit SHAs are next.",
-    "target": "Step 1: digests, Renovate, actions pinned by SHA. Step 8, months 19–21: build, SBOM, sign, verify",
+    "target": "Step 1: digests, Renovate, actions pinned by SHA. Step 8: build, SBOM, sign, verify",
     "verdict": "Pin images by digest and actions by SHA now, with Renovate opening updates. Build, sign and verify images when the Go gateway exists, then enforce signatures with Kyverno ImageValidatingPolicy.",
     "why": [
       "Mutable tags mean the cluster can run something nobody reviewed.",
@@ -840,7 +840,7 @@ export const DECISIONS: Decision[] = [
     "title": "Three CI tools, one applier",
     "status": "progress",
     "today": "GitHub Actions only. The GitLab mirror and pipeline are in review (PR 41, ADR-028 proposed), and Semgrep scanning is being added",
-    "target": "GitLab verify and build next. Azure DevOps plan pipeline in step 5, months 10–12",
+    "target": "GitLab verify and build next. Azure DevOps plan pipeline in step 5",
     "verdict": "GitHub Actions is the only system that applies changes. GitLab CI only verifies and builds (lint, Terraform and OpenTofu validate, Checkov, Trivy, Semgrep) and holds no infrastructure credentials. One Azure DevOps pipeline runs the landing-zone plan with the read-only identity and never applies.",
     "why": [
       "Two systems applying to the same state could race. One applier means one set of powerful credentials.",
@@ -903,7 +903,7 @@ export const STANDARDS: Standard[] = [
     "framework": "Azure Well-Architected",
     "area": "Performance Efficiency",
     "status": "planned",
-    "note": "Capacity is planned (fio, CPU weights). The first SLO with a burn-rate alert comes in months 7–9, but no load-test results are planned before month 22"
+    "note": "Capacity is planned (fio, CPU weights). The first SLO with a burn-rate alert comes in step 4, but no load-test results are planned before step 9"
   },
   {
     "framework": "Cloud Adoption Framework",
@@ -921,7 +921,7 @@ export const STANDARDS: Standard[] = [
     "framework": "Microsoft Zero Trust · NCSC principles 9–10",
     "area": "Identity as the perimeter",
     "status": "designed",
-    "note": "Conditional Access with phishing-resistant admin sign-in, PIM for time-limited roles, cloud-only admins, emergency access with alerts, federated workload identities. Months 7–9"
+    "note": "Conditional Access with phishing-resistant admin sign-in, PIM for time-limited roles, cloud-only admins, emergency access with alerts, federated workload identities. Step 4"
   },
   {
     "framework": "NIST CSF 2.0 · ISO/IEC 27001:2022 Annex A · NCSC CAF",
@@ -939,7 +939,7 @@ export const STANDARDS: Standard[] = [
     "framework": "OpenGitOps v1.0.0",
     "area": "Declarative, versioned, pulled, reconciled",
     "status": "designed",
-    "note": "Argo CD with self-heal. Today Argo CD itself is outside Git, which is fixed in step 6, months 13–16. cloudflared auto-sync off is a deliberate exception"
+    "note": "Argo CD with self-heal. Today Argo CD itself is outside Git, which is fixed in step 6. cloudflared auto-sync off is a deliberate exception"
   },
   {
     "framework": "CIS Kubernetes Benchmark",
@@ -951,7 +951,7 @@ export const STANDARDS: Standard[] = [
     "framework": "CIS Linux benchmark",
     "area": "Host hardening",
     "status": "designed",
-    "note": "OpenSCAP scan of each template, with a score gate (month 3)"
+    "note": "OpenSCAP scan of each template, with a score gate (step 2)"
   },
   {
     "framework": "Kubernetes Pod Security Standards",
@@ -963,7 +963,7 @@ export const STANDARDS: Standard[] = [
     "framework": "SLSA v1.2 Build track",
     "area": "Provenance from a hosted, hardened build",
     "status": "designed",
-    "note": "Added in revision 5: Build L2 with an SBOM, provenance checked at admission, L3 optional. Months 11–14"
+    "note": "Added in revision 5: Build L2 with an SBOM, provenance checked at admission, L3 optional. Steps 5–6"
   },
   {
     "framework": "SLSA v1.2 Source track",
@@ -993,7 +993,7 @@ export const STANDARDS: Standard[] = [
     "framework": "NCSC Cloud Security Principles",
     "area": "13 Audit and alerting",
     "status": "planned",
-    "note": "Audit alerts within five minutes from month 24. Until then, a stated gap"
+    "note": "Audit alerts within five minutes from step 9. Until then, a stated gap"
   },
   {
     "framework": "NCSC Cloud Security Principles",
@@ -1094,9 +1094,9 @@ export const COMPONENTS: Component[] = [
   },
   {
     "zone": "Proxmox host",
-    "name": "Go gateway (months 19+)",
+    "name": "Go gateway",
     "today": "FastAPI gateway",
-    "target": "Go gateway (months 19+)",
+    "target": "Go gateway",
     "decision": "d-08",
     "isNew": false
   },

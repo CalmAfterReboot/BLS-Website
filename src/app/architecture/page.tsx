@@ -44,7 +44,7 @@ export default function ArchitecturePage() {
       <ScrollProgress />
       <PageShell
         title="Architecture"
-        intro="How the Blue Layer Systems platform is designed, and why. Most of the target is still being built over a 28-month plan, so every part is marked as running today, in review or planned."
+        intro="How the Blue Layer Systems platform is designed, and why. Most of the target is still being built in planned steps, so every part is marked as running today, in review or planned."
       >
         {/* At a glance */}
         <Reveal>
@@ -124,22 +124,17 @@ export default function ArchitecturePage() {
           <Reveal>
             <h2 id="plan" className="text-xl font-semibold text-text">Delivery plan</h2>
             <p className="mt-2 text-text-dim max-w-prose">
-              28 months of part-time work, in phases that each end with something running and a recorded proof.
+              Ten steps of hands-on labs. Each one ends with something running and a recorded proof.
             </p>
           </Reveal>
           <ol className="mt-8 relative border-l border-border ml-2 space-y-8">
             {PHASES.map((p) => (
-              <li key={p.months} className="pl-6 relative">
+              <li key={p.step} className="pl-6 relative">
                 <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
                 <Reveal>
-                  <p className="font-mono text-xs text-text-mute">Months {p.months}</p>
+                  <p className="font-mono text-xs text-text-mute">Step {p.step}</p>
                   <h3 className="mt-0.5 font-medium text-text">
                     {p.title}
-                    {p.cert && (
-                      <span className="ml-2 rounded px-1.5 py-0.5 bg-surface-2 font-mono text-[11px] text-text-dim align-middle">
-                        {p.cert}
-                      </span>
-                    )}
                   </h3>
                   <ul className="mt-2 space-y-1">
                     {p.build.map((b) => (

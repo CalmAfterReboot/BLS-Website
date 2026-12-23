@@ -1,56 +1,60 @@
-// Delivery phases for the BLS platform (roadmap revision 3, 28 months).
-// Months count from the start of the plan. Public: no personal or job-search timing.
+// Delivery phases for the BLS platform (roadmap revision 3).
+// Public: phases are described by the labs and what gets built, with no dates or certifications.
 
 export interface Phase {
-  months: string;
+  step: number;
   title: string;
   build: string[];
-  cert?: string;
 }
 
 export const PHASES: Phase[] = [
   {
-    months: "1–3",
+    step: 1,
+    title: "Baseline hardening",
+    build: [
+      "Branch protection, secret scanning and actions pinned by commit SHA",
+      "Strict key checks on the LLM gateway and MFA at the Cloudflare edge",
+      "Remaining stored cloud credentials removed",
+    ],
+  },
+  {
+    step: 2,
     title: "Hosts in code",
     build: [
       "Ansible roles with Molecule tests and an OpenSCAP-gated Packer template",
       "Private ops repo with a self-hosted runner that only changes things by dispatch",
       "New Azure tenant, built from code",
     ],
-    cert: "AZ-104",
   },
   {
-    months: "4–6",
+    step: 3,
     title: "Azure landing zone",
     build: [
       "Hub-and-spoke network, with firewall and private-endpoint sessions",
       "OpenTofu state in Azure Storage with Entra authentication",
       "Six CI identities on OIDC, none of which can grant roles",
     ],
-    cert: "AZ-305",
   },
   {
-    months: "7–9",
+    step: 4,
     title: "Identity",
     build: [
       "Lab AD domain with synthetic users, synced by Entra Cloud Sync",
       "Conditional Access in code, PIM for time-limited admin roles",
       "First SLO with a burn-rate alert",
     ],
-    cert: "SC-300",
   },
   {
-    months: "10–12",
+    step: 5,
     title: "Managed Kubernetes and operations",
     build: [
       "First AKS sessions with a 4-hour TTL and automatic teardown",
       "Azure DevOps plan pipeline (read-only)",
       "Patching and drift checks across every VM",
     ],
-    cert: "SC-100",
   },
   {
-    months: "13–16",
+    step: 6,
     title: "Cluster rebuild",
     build: [
       "Talos Linux and Cilium replace k3s, defined in OpenTofu",
@@ -59,13 +63,12 @@ export const PHASES: Phase[] = [
     ],
   },
   {
-    months: "17–18",
+    step: 7,
     title: "Multi-cluster GitOps",
     build: ["AKS joins Argo CD through Key Vault registration"],
-    cert: "CKA",
   },
   {
-    months: "19–21",
+    step: 8,
     title: "Gateway and supply chain",
     build: [
       "Go LLM gateway with per-key rate limits",
@@ -74,13 +77,13 @@ export const PHASES: Phase[] = [
     ],
   },
   {
-    months: "22–24",
+    step: 9,
     title: "Observability",
     build: ["Logs, traces and more SLOs", "Audit alerts within five minutes"],
   },
   {
-    months: "25–28",
-    title: "Data and buffer",
-    build: ["CloudNativePG for stateful workloads", "Time held back for slippage"],
+    step: 10,
+    title: "Data services",
+    build: ["CloudNativePG for stateful workloads", "Backup and restore drills for the database"],
   },
 ];
