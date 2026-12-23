@@ -15,7 +15,6 @@ env.wasmPaths = "/vip-tts/";
 type In =
   | { type: "load" }
   | { type: "one-thread" }
-  | { type: "cancel"; upTo: number }
   | { type: "speak"; id: number; text: string; voice: string; speed: number };
 
 let tts: Promise<KokoroTTS> | null = null;
@@ -52,17 +51,11 @@ function load(): Promise<KokoroTTS> {
   return tts;
 }
 
-// One request at a time: the model is not shared between overlapping runs, and
-// the page asks for the next sentences in reading order anyway.
-// A cancel (reader stopped or skipped) drops requests still waiting.
+// One request at a time: the model is not shared between overlapping runs. The
+// page sends one sentence at a time, in the order it needs them.
 let chain: Promise<void> = Promise.resolve();
-let skipUpTo = 0;
 self.onmessage = (e: MessageEvent<In>) => {
   const m = e.data;
-  if (m.type === "cancel") {
-    skipUpTo = Math.max(skipUpTo, m.upTo);
-    return;
-  }
   if (m.type === "one-thread") {
     // The library offers no setting for this; the runtime picks its thread
     // count from the processor count, so report one before it loads.
@@ -72,14 +65,13 @@ self.onmessage = (e: MessageEvent<In>) => {
   chain = chain.then(() => handle(m));
 };
 
-async function handle(m: Exclude<In, { type: "cancel" | "one-thread" }>) {
+async function handle(m: Exclude<In, { type: "one-thread" }>) {
   try {
     if (m.type === "load") {
       await load();
       postMessage({ type: "ready" });
       return;
     }
-    if (m.id <= skipUpTo) return;
     const model = await load();
     const out = await model.generate(m.text, { voice: m.voice as "bf_emma", speed: m.speed });
     const audio = out.audio as Float32Array;
