@@ -19,3 +19,12 @@ Only on `/vip` pages and script chunks (`next.config.mjs`):
 - `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless` make the page cross-origin isolated, so the model can use several processor threads.
 
 Public pages keep the strict policy.
+
+## If the voice does not start
+
+The speech runtime uses several processor threads, and on some machines that
+never finishes starting and reports nothing. If the worker is silent for 40
+seconds it is replaced by one that uses a single thread (slower, but it
+starts), and the browser remembers this once it has worked
+(`bls-voice-one-thread` in local storage). If that stalls too, the player says
+which step stopped. The model stays stored in the browser between visits.

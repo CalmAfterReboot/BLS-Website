@@ -148,23 +148,87 @@ let source: AudioBufferSourceNode | null = null;
 let ids = 0;
 const waiting = new Map<number, { ok: (a: { audio: Float32Array; rate: number }) => void; fail: () => void }>();
 const made = new Map<string, Promise<{ audio: Float32Array; rate: number }>>();
-const loading: Record<string, [number, number]> = {};
+let loading: Record<string, [number, number]> = {};
+
+// The speech runtime normally uses several processor threads. On some machines
+// that never finishes starting and reports no error, so a silent worker is
+// replaced by one that uses a single thread: slower, but it starts.
+const ONE_THREAD = "bls-voice-one-thread";
+let oneThread = false;
+let saved = false; // the model is already stored in this browser
+let stage = "loading the voice";
+let watchdog: ReturnType<typeof setTimeout> | undefined;
+
+// Armed while sentences are awaited; every message from the worker restarts it.
+function watch() {
+  clearTimeout(watchdog);
+  if (waiting.size) watchdog = setTimeout(stalled, oneThread ? 120_000 : 40_000);
+}
+
+function dropWorker() {
+  clearTimeout(watchdog);
+  worker?.terminate();
+  worker = null;
+  loading = {};
+  made.clear();
+  const lost = [...waiting.values()];
+  waiting.clear();
+  lost.forEach((w) => w.fail());
+}
+
+function stalled() {
+  const where = stage;
+  console.error("voice stalled while", where, oneThread ? "(one thread)" : "");
+  if (oneThread) {
+    dropWorker();
+    return fail(`The voice stopped while ${where}. Refresh the page and press a speaker button to try again.`);
+  }
+  oneThread = true;
+  const at = state.index;
+  run += 1;
+  dropWorker();
+  set({ note: "Still starting. Trying a slower, simpler way…" });
+  speakBlock(at, run);
+}
 
 function getWorker(): Worker {
   if (worker) return worker;
+  try {
+    oneThread ||= localStorage.getItem(ONE_THREAD) === "1";
+  } catch {
+    /* private mode */
+  }
+  stage = "loading the voice";
+  saved = false;
   worker = new Worker(new URL("./voice.worker.ts", import.meta.url), { type: "module" });
   worker.onmessage = (e: MessageEvent) => {
-    const m = e.data as { type: string; id?: number; audio?: Float32Array; rate?: number; file?: string; loaded?: number; total?: number; done?: boolean };
-    if (m.type === "loaded") {
-      if (/^(Downloading|Loading)/.test(state.note)) set({ note: "Preparing the voice…" });
+    const m = e.data as { type: string; id?: number; audio?: Float32Array; rate?: number; file?: string; loaded?: number; total?: number; done?: boolean; saved?: boolean };
+    watchdog && watch();
+    if (m.type === "source") {
+      saved = !!m.saved;
+      stage = saved ? "loading the saved voice" : "downloading the voice";
+      if (/^Loading/.test(state.note)) set({ note: saved ? "Loading the saved voice…" : "Downloading the voice, once only…" });
+    } else if (m.type === "loaded") {
+      stage = "making the first sentence";
+      if (/^(Downloading|Loading|Still)/.test(state.note)) set({ note: "Preparing the voice…" });
     } else if (m.type === "progress" && m.file) {
       const prev = loading[m.file];
       loading[m.file] = m.done ? [prev?.[1] ?? 0, prev?.[1] ?? 0] : [m.loaded ?? 0, m.total ?? 0];
       const [got, all] = Object.values(loading).reduce(([a, b], [x, y]) => [a + x, b + y], [0, 0]);
-      if (all > 5e6) set({ note: got < all * 0.99 ? `Downloading the voice: ${Math.round(got / 1e6)} of ${Math.round(all / 1e6)} MB, once only` : "Preparing the voice…" });
+      if (all > 5e6 && got >= all * 0.99) {
+        stage = "starting the speech engine";
+        set({ note: "Preparing the voice…" });
+      } else if (all > 5e6 && !saved) set({ note: `Downloading the voice: ${Math.round(got / 1e6)} of ${Math.round(all / 1e6)} MB, once only` });
     } else if (m.type === "audio" && m.id !== undefined) {
       waiting.get(m.id)?.ok({ audio: m.audio!, rate: m.rate! });
       waiting.delete(m.id);
+      watch();
+      try {
+        // Remember only what has been shown to work.
+        if (oneThread) localStorage.setItem(ONE_THREAD, "1");
+      } catch {
+        /* private mode */
+      }
     } else if (m.type === "error") {
       const ids = m.id !== undefined && m.id >= 0 ? [m.id] : [...waiting.keys()];
       ids.forEach((id) => {
@@ -178,6 +242,7 @@ function getWorker(): Worker {
     waiting.forEach((w) => w.fail());
     waiting.clear();
   };
+  if (oneThread) worker.postMessage({ type: "one-thread" });
   return worker;
 }
 
@@ -190,6 +255,7 @@ function synth(text: string): Promise<{ audio: Float32Array; rate: number }> {
   const p = new Promise<{ audio: Float32Array; rate: number }>((ok, fail) => {
     waiting.set(id, { ok, fail: () => fail(new Error("voice")) });
     getWorker().postMessage({ type: "speak", id, text, voice, speed: state.rate });
+    watch();
   });
   made.set(key, p);
   if (made.size > 40) made.delete(made.keys().next().value as string);
@@ -237,7 +303,7 @@ async function readNatural(from: number, token: number) {
       return fail("The voice could not start. Check the connection and press a speaker button to try again.");
     }
     if (token !== run) return;
-    if (/^(Downloading|Loading|Preparing)/.test(state.note)) set({ note: "" });
+    if (/^(Downloading|Loading|Preparing|Still)/.test(state.note)) set({ note: "" });
     await playBuffer(audio);
   }
   if (token === run) stop();
@@ -266,6 +332,7 @@ function halt() {
     waiting.forEach((w) => w.fail());
     waiting.clear();
     made.clear();
+    clearTimeout(watchdog);
   }
   if (source) {
     const s = source;
