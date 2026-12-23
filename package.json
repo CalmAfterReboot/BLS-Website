@@ -22,7 +22,7 @@
     "js-yaml": "5.6.1",
     "kokoro-js": "^1.2.1",
     "lucide-react": "^0.460.0",
-    "motion": "^12.38.0",
+    "motion": "^15.0.3",
     "next": "^15.5.18",
     "next-auth": "5.0.0-beta.32",
     "react": "^18.3.1",
