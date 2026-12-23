@@ -1,5 +1,7 @@
 "use client";
 
+import type { Step } from "./codeKey";
+
 // Read aloud with the open Kokoro speech model, run in a worker in this
 // browser (voice.worker.ts). It needs no key, does not touch the assistant's
 // allowance, and the text never leaves the browser. The model (about 90 MB) is
@@ -9,7 +11,7 @@
 // same or a higher level. Code blocks and tables are not read word for word:
 // the listener hears a short note instead and can look at the page for them.
 
-export type Block = { el: HTMLElement; text: string };
+export type Block = { el: HTMLElement; text: string; also?: Element[] };
 
 export type ReadState = {
   status: "idle" | "playing" | "paused" | "failed";
@@ -72,12 +74,63 @@ function savePrefs() {
 
 const level = (el: Element) => (/^H[1-6]$/.test(el.tagName) ? Number(el.tagName[1]) : 0);
 
+function codeKind(el: Element) {
+  const lang = el.getAttribute("data-lang") ?? "";
+  const lines = (el.querySelector("pre")?.textContent ?? "").trim().split("\n").length;
+  return `${lang && lang !== "text" ? `${lang} code` : "code"} example, ${lines} ${lines === 1 ? "line" : "lines"}`;
+}
+
+function stepsOf(el: Element): Step[] | null {
+  try {
+    const steps = JSON.parse(el.getAttribute("data-steps") ?? "null") as Step[] | null;
+    return steps?.length ? steps : null;
+  } catch {
+    return null;
+  }
+}
+
+// A code block with a written walkthrough is read step by step, highlighting
+// the lines being explained.
+function walkCode(el: HTMLElement): Block[] | null {
+  const steps = stepsOf(el);
+  if (!steps) return null;
+  const lines = Array.from(el.querySelectorAll<HTMLElement>("[data-line]"));
+  const out: Block[] = [{ el, text: `Here is a ${codeKind(el)}.` }];
+  for (const [from, to, say] of steps) {
+    const [first, ...also] = lines.slice(from - 1, to);
+    out.push(first ? { el: first, also, text: say } : { el, text: say });
+  }
+  return out;
+}
+
+// A code block is not read symbol by symbol. The listener hears its written
+// explanation, or failing that the notes written inside the code.
+function explainCode(el: Element): string {
+  const lang = el.getAttribute("data-lang") ?? "";
+  const code = (el.querySelector("pre")?.textContent ?? "").trim();
+  const kind = codeKind(el);
+  const steps = stepsOf(el);
+  if (steps) return `In this ${kind}. ${steps.map((s) => s[2]).join(" ")} `;
+  const written = el.getAttribute("data-explain");
+  if (written) return `In this ${kind}. ${written} `;
+  const notes = lang === "markdown" ? [] : [...code.matchAll(/^\s*(?:#(?!!)|\/\/)\s*(.+)$/gm)].map((m) => m[1].replace(/[#=*-]{3,}/g, "").trim()).filter(Boolean);
+  return `There is a ${kind}, on the page. ${notes.length ? `Its notes say: ${notes.slice(0, 8).join(". ")}.` : ""} `;
+}
+
+function summariseTable(el: Element): string {
+  const rows = el.querySelectorAll("tbody tr").length;
+  const heads = Array.from(el.querySelectorAll("thead th")).map((th) => th.textContent?.trim()).filter(Boolean);
+  return `A table with ${rows} ${rows === 1 ? "row" : "rows"}${heads.length ? `, with columns ${heads.join(", ")}` : ""}, is on the page. `;
+}
+
 // Visible text of an element, leaving out buttons and anything marked to skip.
 function spoken(el: Element): string {
   let out = "";
   const walk = (n: Node) => {
     if (n.nodeType === Node.TEXT_NODE) out += n.textContent ?? "";
     else if (n instanceof Element && !n.matches(SKIP) && n.tagName !== "BUTTON") {
+      if (n.matches("[data-code]")) return void (out += ` ${explainCode(n)}`);
+      if (n.tagName === "TABLE") return void (out += ` ${summariseTable(n)}`);
       if (n.tagName === "LI" || n.tagName === "BR") out += " ";
       n.childNodes.forEach(walk);
       if (n.tagName === "LI") out += ". ";
@@ -87,18 +140,12 @@ function spoken(el: Element): string {
   return out.replace(/\s+/g, " ").replace(/\.\s*\./g, ".").trim();
 }
 
-function describe(el: HTMLElement): string {
-  if (el.querySelector("pre")) {
-    const lang = el.querySelector("[data-lang]")?.getAttribute("data-lang");
-    const lines = (el.querySelector("pre")?.textContent ?? "").trim().split("\n").length;
-    return `${lang ? `A ${lang} code example` : "A code example"}, ${lines} ${lines === 1 ? "line" : "lines"}, is on the page.`;
-  }
-  if (el.querySelector("table")) {
-    const rows = el.querySelectorAll("tbody tr").length;
-    const heads = Array.from(el.querySelectorAll("thead th")).map((th) => th.textContent?.trim()).filter(Boolean);
-    return `A table with ${rows} ${rows === 1 ? "row" : "rows"}${heads.length ? `, with columns ${heads.join(", ")}` : ""}, is on the page.`;
-  }
-  return spoken(el);
+function blocksFor(el: Element): Block[] {
+  if (!(el instanceof HTMLElement) || el.matches(SKIP) || el.tagName === "BUTTON") return [];
+  const walk = el.matches("[data-code]") ? walkCode(el) : null;
+  if (walk) return walk;
+  const text = spoken(el);
+  return text ? [{ el, text }] : [];
 }
 
 // The blocks of a section, starting at its heading. A top-level heading reads
@@ -109,11 +156,19 @@ export function sectionBlocks(heading: HTMLElement): Block[] {
   for (let el = heading.nextElementSibling; el; el = el.nextElementSibling) {
     const l = level(el);
     if (l && lvl > 1 && l <= lvl) break;
-    if (!(el instanceof HTMLElement) || el.matches(SKIP)) continue;
-    const text = l ? spoken(el) : describe(el);
-    if (text) blocks.push({ el, text });
+    blocks.push(...blocksFor(el));
   }
   return blocks;
+}
+
+export function pageBlocks(page: HTMLElement): Block[] {
+  return Array.from(page.children).flatMap(blocksFor);
+}
+
+// Text the reader highlighted, read as it stands.
+export function selectionBlocks(el: HTMLElement, text: string): Block[] {
+  const clean = text.replace(/([^.!?:;\s])[ \t]*\n+/g, "$1.\n").replace(/\s+/g, " ").trim();
+  return clean ? [{ el, text: clean }] : [];
 }
 
 // Short pieces: the voice starts sooner on a short first sentence, and the
@@ -135,7 +190,7 @@ function mark(i: number) {
   document.querySelectorAll(`.${MARK}`).forEach((n) => n.classList.remove(MARK));
   const b = queue[i];
   if (!b) return;
-  b.el.classList.add(MARK);
+  for (const el of [b.el, ...(b.also ?? [])]) el.classList.add(MARK);
   const r = b.el.getBoundingClientRect();
   if (r.top < 80 || r.bottom > window.innerHeight - 80) b.el.scrollIntoView({ block: "center", behavior: "smooth" });
 }
@@ -314,7 +369,7 @@ async function readNatural(from: number, token: number) {
 function fail(note: string) {
   run += 1;
   halt();
-  queue.forEach((b) => b.el.classList.remove(MARK));
+  mark(-1);
   queue = [];
   set({ status: "failed", note });
 }
@@ -374,7 +429,7 @@ export function resume() {
 export function stop() {
   run += 1;
   halt();
-  queue.forEach((b) => b.el.classList.remove(MARK));
+  mark(-1);
   queue = [];
   set({ status: "idle", title: "", index: 0, total: 0, note: "" });
 }

@@ -5,7 +5,8 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Children, isValidElement, type ReactNode } from "react";
 import { resolveLink } from "@/lib/vip/content/paths";
-import { ReadAloudBar, ReadAloudButton } from "./ReadAloud";
+import { ReadAloudBar, ReadAloudButton, ReadPageButton } from "./ReadAloud";
+import { codeKey, type Explanations } from "./codeKey";
 
 // Renders members Markdown. Raw HTML in the source is not rendered (react-markdown
 // default), so a page cannot inject script. Relative .md links go to the reader.
@@ -18,7 +19,7 @@ function text(node: ReactNode): string {
 
 export const anchorId = (s: string) => s.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
 
-export function Markdown({ source, path }: { source: string; path: string }) {
+export function Markdown({ source, path, explanations }: { source: string; path: string; explanations?: Explanations }) {
   const heading = (Tag: "h1" | "h2" | "h3" | "h4", cls: string) =>
     function H({ children }: { children?: ReactNode }) {
       const title = text(children);
@@ -54,7 +55,15 @@ export function Markdown({ source, path }: { source: string; path: string }) {
     },
     code: ({ className, children }) => {
       const block = /language-/.test(className ?? "") || String(children).includes("\n");
-      if (block) return <code className={`${className ?? ""} font-mono text-[13px] leading-relaxed text-text`}>{children}</code>;
+      // One element per line, so a walkthrough can highlight the lines it is on.
+      if (block)
+        return (
+          <code className={`${className ?? ""} font-mono text-[13px] leading-relaxed text-text`}>
+            {String(children).split(/(?<=\n)/).map((line, i) => (
+              <span key={i} data-line={i + 1}>{line}</span>
+            ))}
+          </code>
+        );
       return <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.85em] text-text">{children}</code>;
     },
     pre: ({ children }) => {
@@ -63,10 +72,29 @@ export function Markdown({ source, path }: { source: string; path: string }) {
         const cls = isValidElement(c) ? ((c.props as { className?: string }).className ?? "") : "";
         return cls.replace("language-", "");
       })();
+      const explain = explanations?.[codeKey(text(children))];
+      const steps = Array.isArray(explain) ? explain : undefined;
       return (
-        <div className="my-5 rounded-lg border border-border bg-surface-2 overflow-hidden">
-          {lang && <div data-lang={lang} className="border-b border-border px-4 py-1.5 font-mono text-[11px] text-text-mute">{lang}</div>}
+        <div data-code data-lang={lang || undefined} data-explain={typeof explain === "string" ? explain : undefined} data-steps={steps && JSON.stringify(steps)} className="my-5 rounded-lg border border-border bg-surface-2 overflow-hidden">
+          {lang && <div className="border-b border-border px-4 py-1.5 font-mono text-[11px] text-text-mute">{lang}</div>}
           <pre className="overflow-x-auto p-4">{children}</pre>
+          {explain && (
+            <details data-read-skip className="border-t border-border px-4 py-2 text-sm">
+              <summary className="cursor-pointer text-text-mute hover:text-text">What this code does</summary>
+              {steps ? (
+                <ul className="mt-2 space-y-1.5 text-text-dim">
+                  {steps.map(([from, to, say]) => (
+                    <li key={`${from}-${to}`} className="leading-relaxed">
+                      <span className="mr-2 font-mono text-[11px] text-text-mute">{from === to ? `line ${from}` : `lines ${from} to ${to}`}</span>
+                      {say}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 leading-relaxed text-text-dim">{explain as string}</p>
+              )}
+            </details>
+          )}
         </div>
       );
     },
@@ -80,7 +108,8 @@ export function Markdown({ source, path }: { source: string; path: string }) {
   };
 
   return (
-    <div className="max-w-3xl">
+    <div data-markdown className="max-w-3xl">
+      <ReadPageButton />
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {source}
       </ReactMarkdown>

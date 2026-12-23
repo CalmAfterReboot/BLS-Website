@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BookOpen, FolderTree, MessageSquare, PanelLeftClose, PanelRightClose, Pin, PinOff, Search } from "lucide-react";
+import { BookOpen, FolderTree, MessageSquare, PanelLeftClose, PanelRightClose, Pin, PinOff, Search, Volume2 } from "lucide-react";
 import { AskPanel, type Highlight } from "./AskPanel";
 import { ReferencePanel } from "./ReferencePanel";
+import * as speech from "../readAloud";
 
 // The members area as a workspace, laid out like an editor. On wide screens:
 // an explorer on the left (can be hidden to a thin strip), the page in the
@@ -23,7 +24,7 @@ export function Workspace({ assistant, nav, children }: { assistant: boolean; na
   const [pinned, setPinned] = useState(true);
   const [tab, setTab] = useState<Tab>(assistant ? "ask" : "reference");
   const [highlight, setHighlight] = useState<Highlight | null>(null);
-  const [floating, setFloating] = useState<{ x: number; y: number; text: string } | null>(null);
+  const [floating, setFloating] = useState<{ x: number; y: number; text: string; read: HTMLElement | null } | null>(null);
   const [query, setQuery] = useState("");
   const main = useRef<HTMLDivElement>(null);
 
@@ -70,7 +71,7 @@ export function Workspace({ assistant, nav, children }: { assistant: boolean; na
         const el = node instanceof Element ? node : node?.parentElement;
         if (!el || !main.current?.contains(el) || el.closest("textarea, input, [contenteditable=true]")) return setFloating(null);
         const r = sel.getRangeAt(0).getBoundingClientRect();
-        setFloating({ x: Math.min(Math.max(r.left, 8), window.innerWidth - 200), y: Math.min(r.bottom + 8, window.innerHeight - 48), text });
+        setFloating({ x: Math.min(Math.max(r.left, 8), window.innerWidth - 260), y: Math.min(r.bottom + 8, window.innerHeight - 48), text, read: el.closest<HTMLElement>("[data-markdown] > *") });
       }, 0);
     }
     const hide = () => setFloating(null);
@@ -97,6 +98,10 @@ export function Workspace({ assistant, nav, children }: { assistant: boolean; na
     setHighlight({ text, path: ctx.path, title: ctx.title, excerpt: all.slice(start, start + EXCERPT) });
     setTab("ask");
     setOpen(true);
+    setFloating(null);
+  }
+  function readOut(el: HTMLElement, text: string) {
+    speech.play("Highlighted text", speech.selectionBlocks(el, text));
     setFloating(null);
   }
   function lookUp(text: string) {
@@ -228,6 +233,11 @@ export function Workspace({ assistant, nav, children }: { assistant: boolean; na
           className="fixed z-50 flex overflow-hidden rounded-md border border-border bg-surface text-sm shadow-xl"
           onMouseDown={(e) => e.preventDefault()}
         >
+          {floating.read && (
+            <button type="button" onClick={() => readOut(floating.read!, floating.text)} className="inline-flex items-center gap-1.5 border-r border-border px-3 py-1.5 text-text hover:bg-surface-2">
+              <Volume2 size={14} aria-hidden="true" /> Read
+            </button>
+          )}
           {assistant && (
             <button type="button" onClick={() => askAbout(floating.text)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-text hover:bg-surface-2">
               <MessageSquare size={14} aria-hidden="true" /> Ask

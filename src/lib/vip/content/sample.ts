@@ -77,6 +77,12 @@ Show how a lesson with front matter renders.
 ansible --version
 \`\`\`
 `,
+  "explain/course/steps/01-hosts/01-first-lesson.json": JSON.stringify({
+    "2f196a2a": [
+      [1, 1, "The first line is only a note naming the script."],
+      [2, 2, "Then we ask Ansible for its version, to prove it is installed."],
+    ],
+  }),
   "course/index.json": JSON.stringify({
     course: "Sample course",
     steps: [{ id: "01-hosts", title: "Step 1: Hosts (sample)", lessons: [{ title: "First lesson (sample)", path: "steps/01-hosts/01-first-lesson.md" }] }],

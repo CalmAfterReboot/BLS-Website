@@ -30,6 +30,23 @@ export function ReadAloudButton({ title, whole }: { title: string; whole?: boole
   );
 }
 
+// Reads the whole page from the top, including pages with no top heading.
+export function ReadPageButton() {
+  return (
+    <button
+      type="button"
+      data-read-skip
+      onClick={(e) => {
+        const page = e.currentTarget.closest("[data-markdown]");
+        if (page instanceof HTMLElement) speech.play("Walkthrough", speech.pageBlocks(page));
+      }}
+      className="mb-4 inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm text-text-dim transition-colors hover:border-text-mute hover:text-text"
+    >
+      <Play size={14} aria-hidden="true" /> Walk me through this page
+    </button>
+  );
+}
+
 const RATES = [0.8, 1, 1.25, 1.5, 1.75];
 
 export function ReadAloudBar() {
