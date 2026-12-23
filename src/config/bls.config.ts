@@ -9,6 +9,16 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ═══════════════════════════════════════════════════════════════
+// FEATURE FLAGS
+// ═══════════════════════════════════════════════════════════════
+// showAbout: false hides the About page (returns 404) and its nav and
+// footer links. The page content stays in src/app/about/page.tsx;
+// set this back to true to restore it.
+export const features = {
+  showAbout: false,
+};
+
+// ═══════════════════════════════════════════════════════════════
 // IDENTITY
 // ═══════════════════════════════════════════════════════════════
 
