@@ -86,9 +86,12 @@ export function PageView({
   siblings: string[];
 }) {
   const t = (p: string) => titleFor(p, titles);
+  // On wide screens the explorer on the left already lists a course step's
+  // lessons, so the page drops its own copy of that list there.
+  const inExplorer = path.startsWith("course/steps/");
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[15rem_1fr]">
-      <aside className="order-2 lg:order-1">
+    <div className={`grid grid-cols-1 gap-10 lg:grid-cols-[15rem_1fr] ${inExplorer ? "xl:grid-cols-1" : ""}`}>
+      <aside className={`order-2 lg:order-1 ${inExplorer ? "xl:hidden" : ""}`}>
         <div className="lg:sticky lg:top-24">
           <p className="mb-2 text-xs font-medium uppercase tracking-wider text-text-mute">{dirOf(path) ? titleFor(dirOf(path), titles) : "Notes"}</p>
           <ol className="space-y-0.5 text-sm max-h-[70vh] overflow-y-auto pr-2">

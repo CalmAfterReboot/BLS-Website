@@ -1,13 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { BookOpen, MessageSquare, PanelRightClose, Search } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { BookOpen, FolderTree, MessageSquare, PanelLeftClose, PanelRightClose, Search } from "lucide-react";
 import { AskPanel, type Highlight } from "./AskPanel";
 import { ReferencePanel } from "./ReferencePanel";
 
-// The members area as a workspace, like an editor with a side panel: the
-// page stays on the left, and a panel on the right holds the assistant (Ask)
-// and the command reference (Reference). Highlighting text on the page shows
+// The members area as a workspace, laid out like an editor. On wide screens:
+// an explorer on the left (can be hidden to a thin strip), the page in the
+// middle, a docked panel on the right for the assistant (Ask) and the command
+// reference (Reference), and a thin activity bar on the far right that opens,
+// switches and closes that panel. Below that width the panel is a bottom
+// sheet opened from two floating buttons. Highlighting text on the page shows
 // a small "Ask" / "Look up" bar next to it.
 
 type Tab = "ask" | "reference";
@@ -16,6 +19,7 @@ const EXCERPT = 8000;
 
 export function Workspace({ assistant, nav, children }: { assistant: boolean; nav: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [explorer, setExplorer] = useState(true);
   const [tab, setTab] = useState<Tab>(assistant ? "ask" : "reference");
   const [highlight, setHighlight] = useState<Highlight | null>(null);
   const [floating, setFloating] = useState<{ x: number; y: number; text: string } | null>(null);
@@ -28,13 +32,24 @@ export function Workspace({ assistant, nav, children }: { assistant: boolean; na
       // First visit on a wide screen: open the panel, as an editor would. After that, remember.
       if (saved ? saved.open : window.innerWidth >= 1536) setOpen(true);
       if (saved?.tab === "reference" || (saved?.tab === "ask" && assistant)) setTab(saved.tab);
+      if (saved?.explorer === false) setExplorer(false);
     } catch {}
   }, [assistant]);
   useEffect(() => {
     try {
-      localStorage.setItem(OPEN_KEY, JSON.stringify({ open, tab }));
+      localStorage.setItem(OPEN_KEY, JSON.stringify({ open, tab, explorer }));
     } catch {}
-  }, [open, tab]);
+  }, [open, tab, explorer]);
+
+  // Activity bar: a click opens the panel on that view; a click on the view
+  // already showing closes the panel, as in an editor.
+  function activate(t: Tab) {
+    if (open && tab === t) setOpen(false);
+    else {
+      setTab(t);
+      setOpen(true);
+    }
+  }
 
   const pageText = () => (main.current?.innerText ?? "").replace(/\n{3,}/g, "\n\n");
   const pageContext = useCallback(() => {
@@ -101,15 +116,48 @@ export function Workspace({ assistant, nav, children }: { assistant: boolean; na
     </button>
   );
 
+  // Column widths on wide screens: explorer (or its strip), page, panel when open, activity bar.
+  const left = explorer ? "260px" : "40px";
+  const left2 = explorer ? "290px" : "40px";
+  const cols = { "--ws": `${left} minmax(0,1fr) ${open ? "400px " : ""}56px`, "--ws-2xl": `${left2} minmax(0,1fr) ${open ? "500px " : ""}56px` } as CSSProperties;
+
+  const actBtn = (t: Tab, label: string, Icon: typeof MessageSquare) => {
+    const on = open && tab === t;
+    return (
+      <button
+        type="button"
+        onClick={() => activate(t)}
+        aria-pressed={on}
+        aria-label={on ? `Close ${label}` : `Open ${label}`}
+        title={on ? `Close ${label}` : label}
+        className={`relative flex w-[52px] flex-col items-center gap-0.5 rounded-md py-2 text-[10px] transition-colors ${on ? "bg-surface-2 text-text" : "text-text-mute hover:bg-surface hover:text-text"}`}
+      >
+        {on && <span aria-hidden="true" className="absolute -left-[5px] top-1.5 bottom-1.5 w-[2px] rounded bg-accent" />}
+        <Icon size={18} aria-hidden="true" />
+        {label}
+      </button>
+    );
+  };
+
   return (
-    <div
-      className={`mx-auto grid grid-cols-1 gap-8 ${
-        open
-          ? "max-w-[1920px] xl:grid-cols-[210px_minmax(0,1fr)_400px] 2xl:grid-cols-[230px_minmax(0,1fr)_500px]"
-          : "max-w-[1480px] xl:grid-cols-[210px_minmax(0,1fr)] 2xl:grid-cols-[230px_minmax(0,1fr)]"
-      }`}
-    >
-      <div className="hidden xl:sticky xl:top-28 xl:block xl:max-h-[calc(100vh-8.5rem)] xl:self-start xl:overflow-y-auto xl:pr-1">{nav}</div>
+    <div style={cols} className="mx-auto grid max-w-[2200px] grid-cols-1 gap-6 xl:[grid-template-columns:var(--ws)] 2xl:gap-8 2xl:[grid-template-columns:var(--ws-2xl)]">
+      {explorer ? (
+        <div className="hidden xl:sticky xl:top-28 xl:flex xl:max-h-[calc(100vh-8.5rem)] xl:flex-col xl:self-start">
+          <div className="mb-2 flex items-center justify-between pl-2.5">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-text-mute">Explorer</span>
+            <button type="button" onClick={() => setExplorer(false)} aria-label="Hide the explorer" title="Hide the explorer" className="rounded-md p-1.5 text-text-mute hover:bg-surface-2 hover:text-text">
+              <PanelLeftClose size={15} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto pr-1">{nav}</div>
+        </div>
+      ) : (
+        <div className="hidden xl:sticky xl:top-28 xl:flex xl:flex-col xl:items-center xl:self-start xl:border-r xl:border-border">
+          <button type="button" onClick={() => setExplorer(true)} aria-label="Show the explorer" title="Show the explorer" className="rounded-md p-2 text-text-mute hover:bg-surface-2 hover:text-text">
+            <FolderTree size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <div ref={main} className="min-w-0">
         {children}
@@ -121,10 +169,11 @@ export function Workspace({ assistant, nav, children }: { assistant: boolean; na
           className="fixed inset-x-0 bottom-0 z-40 flex h-[72vh] flex-col rounded-t-xl border border-border bg-surface shadow-2xl xl:sticky xl:top-28 xl:z-auto xl:h-[calc(100vh-8.5rem)] xl:self-start xl:rounded-lg xl:shadow-none"
         >
           <div className="flex items-center justify-between border-b border-border px-2 py-1.5">
-            <div role="tablist" className="flex gap-1">
+            <div role="tablist" className="flex gap-1 xl:hidden">
               {assistant && tabBtn("ask", "Ask", MessageSquare)}
               {tabBtn("reference", "Reference", BookOpen)}
             </div>
+            <h2 className="hidden px-2 text-[11px] font-medium uppercase tracking-wider text-text-mute xl:block">{tab === "ask" && assistant ? "Ask" : "Reference"}</h2>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close the panel" className="rounded-md p-1.5 text-text-mute hover:text-text">
               <PanelRightClose size={16} aria-hidden="true" />
             </button>
@@ -141,8 +190,13 @@ export function Workspace({ assistant, nav, children }: { assistant: boolean; na
         </aside>
       )}
 
+      <nav aria-label="Side panel" className="hidden xl:sticky xl:top-28 xl:flex xl:flex-col xl:items-center xl:gap-1 xl:self-start xl:border-l xl:border-border xl:pl-1">
+        {assistant && actBtn("ask", "Ask", MessageSquare)}
+        {actBtn("reference", "Reference", BookOpen)}
+      </nav>
+
       {!open && (
-        <div className="fixed bottom-6 right-6 z-40 flex gap-2">
+        <div className="fixed bottom-6 right-6 z-40 flex gap-2 xl:hidden">
           {assistant && (
             <button type="button" onClick={() => { setTab("ask"); setOpen(true); }} className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-medium text-surface shadow-lg hover:bg-accent-strong">
               <MessageSquare size={15} aria-hidden="true" /> Ask
