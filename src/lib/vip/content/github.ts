@@ -37,6 +37,12 @@ export function githubStore(repo: string, ref: string, token: string): ContentSt
       if (body.type !== "file" || body.encoding !== "base64" || !body.content) return null;
       return { path, sha: body.sha, content: Buffer.from(body.content, "base64").toString("utf8") };
     },
+    async readBytes(path) {
+      const res = await gh(`/contents/${enc(path)}?ref=${encodeURIComponent(ref)}`, { headers: { Accept: "application/vnd.github.raw+json" } });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`read failed: ${res.status}`);
+      return new Uint8Array(await res.arrayBuffer());
+    },
     async write(path, content, sha, message) {
       const res = await gh(`/contents/${enc(path)}`, {
         method: "PUT",

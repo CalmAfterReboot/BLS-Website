@@ -168,6 +168,21 @@ test("reference: logged out gets 401, visitor 403, owner gets the sheets", async
   assert.ok(!sheets.some((s) => s.path.startsWith("assistant/")), "instructions must not be served as a sheet");
 });
 
+test("pictures: only the owner gets them, and only from an images folder", async () => {
+  const url = `${BASE}/api/vip/image?path=course/steps/01-hosts/images/first-lesson.svg`;
+  assert.equal((await fetch(url)).status, 401);
+  assert.equal((await fetch(url, { headers: { cookie: await signIn("visitor") } })).status, 403);
+  const cookie = await signIn("owner");
+  const res = await fetch(url, { headers: { cookie } });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "image/svg+xml");
+  assert.match(res.headers.get("cache-control") ?? "", /no-store/);
+  assert.match(res.headers.get("content-security-policy") ?? "", /sandbox/);
+  for (const bad of ["reference/kubectl.md", "images/../README.md", "course/steps/01-hosts/first-lesson.svg", "images/none.png"]) {
+    assert.equal((await fetch(`${BASE}/api/vip/image?path=${encodeURIComponent(bad)}`, { headers: { cookie } })).status, 404, bad);
+  }
+});
+
 test("owner page shows the workspace buttons but carries no assistant settings", async () => {
   const res = await fetch(`${BASE}/vip/read/design/01-overview`, { headers: { cookie: await signIn("owner") } });
   const html = await res.text();

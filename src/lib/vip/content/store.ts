@@ -4,7 +4,7 @@ import { getGithubUserToken } from "../token";
 import { MAX_BYTES, isContentPath } from "./paths";
 import { githubStore } from "./github";
 import { ConflictError, NotSignedInError, type ContentStore } from "./types";
-import { SAMPLE_FILES } from "./sample";
+import { SAMPLE_FILES, SAMPLE_IMAGES } from "./sample";
 
 // Where members content is read from and written to. Both implementations run
 // on the server only, at request time; nothing is baked into the build.
@@ -31,6 +31,10 @@ function sampleStore(): ContentStore {
     async read(path) {
       const f = mem.get(path);
       return f ? { path, content: f.content, sha: shaOf(path, f.v) } : null;
+    },
+    async readBytes(path) {
+      const svg = SAMPLE_IMAGES[path];
+      return svg ? new TextEncoder().encode(svg) : null;
     },
     async write(path, content, sha) {
       const f = mem.get(path);

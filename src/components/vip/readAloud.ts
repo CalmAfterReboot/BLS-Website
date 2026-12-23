@@ -131,6 +131,10 @@ function spoken(el: Element): string {
     if (n.nodeType === Node.TEXT_NODE) out += n.textContent ?? "";
     else if (n instanceof Element && !n.matches(SKIP) && n.tagName !== "BUTTON") {
       if (n.matches("[data-code]")) return void (out += ` ${explainCode(n)}`);
+      if (n.tagName === "IMG") {
+        const alt = n.getAttribute("alt");
+        return void (out += alt ? ` Picture: ${alt}. ` : "");
+      }
       if (n.tagName === "TABLE") return void (out += ` ${summariseTable(n)}`);
       if (n.tagName === "LI" || n.tagName === "BR") out += " ";
       n.childNodes.forEach(walk);
