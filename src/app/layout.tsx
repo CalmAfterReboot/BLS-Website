@@ -23,11 +23,21 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL || "https://bluelayersystems.com"
   ),
   title: {
-    default: "Mihai Ferencz, infrastructure and platform engineer | Blue Layer Systems",
-    template: "%s | Blue Layer Systems",
+    default: "BLS",
+    template: "%s | BLS",
   },
   description:
     "Mihai Ferencz, infrastructure and platform engineer in Carlisle, UK. Azure, identity, networking and Kubernetes, with written case studies from production work.",
+  applicationName: "BLS",
+  openGraph: {
+    siteName: "BLS",
+    title: "BLS",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "BLS",
+  },
 };
 
 export const viewport: Viewport = {

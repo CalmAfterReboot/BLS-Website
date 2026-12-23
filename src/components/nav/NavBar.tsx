@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { cn } from "@/lib/cn";
 import { Menu, X } from "lucide-react";
 import { LayerMark } from "@/components/brand/LayerMark";
+import { features } from "@/config/bls.config";
 
 interface NavItem {
   id: string;
@@ -19,7 +20,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "architecture", label: "Architecture", href: "/architecture" },
   { id: "platform",     label: "Platform",     href: "/platform" },
   { id: "tools",        label: "Tools",        href: "/tools" },
-  { id: "about",        label: "About",        href: "/about" },
+  ...(features.showAbout ? [{ id: "about", label: "About", href: "/about" }] : []),
 ];
 
 export function NavBar() {
