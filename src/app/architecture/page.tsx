@@ -4,7 +4,8 @@ import { PageShell } from "@/components/layout/PageHeader";
 import { DecisionList } from "@/components/architecture/DecisionList";
 import { Reveal, ScrollProgress } from "@/components/architecture/Reveal";
 import { DecisionBadge, StandardBadge } from "@/components/architecture/StatusBadge";
-import { DECISIONS, STANDARDS } from "@/data/architecture";
+import { DECISIONS as WRITTEN, STANDARDS, type Decision } from "@/data/architecture";
+import { latestProofs, withProofs } from "@/lib/run-records";
 import { PHASES } from "@/data/architecture-phases";
 
 export const metadata = {
@@ -28,15 +29,19 @@ const PRINCIPLES = [
   },
   {
     title: "Running, in review and planned stay apart",
-    body: "Every part says which it is. Nothing counts as proven until a dated record shows it working.",
+    body: "Every part says which it is. A part shows as proven, with a link to the record, only once a dated run shows it working.",
   },
 ];
 
-function count(status: string) {
-  return DECISIONS.filter((d) => d.status === status).length;
+// Re-read the platform's run records at most once an hour.
+export const revalidate = 3600;
+
+function count(decisions: Decision[], status: string) {
+  return decisions.filter((d) => d.status === status).length;
 }
 
-export default function ArchitecturePage() {
+export default async function ArchitecturePage() {
+  const DECISIONS = withProofs(WRITTEN, await latestProofs(WRITTEN.map((d) => d.id)));
   return (
     <>
       <ScrollProgress />
@@ -49,9 +54,9 @@ export default function ArchitecturePage() {
           <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-border border border-border rounded-lg overflow-hidden">
             {[
               { n: DECISIONS.length, l: "Parts" },
-              { n: count("running"), l: "Running" },
-              { n: count("review"), l: "In review" },
-              { n: count("planned"), l: "Planned" },
+              { n: count(DECISIONS, "running"), l: "Running" },
+              { n: count(DECISIONS, "review"), l: "In review" },
+              { n: count(DECISIONS, "planned"), l: "Planned" },
             ].map((s) => (
               <div key={s.l} className="bg-surface p-5">
                 <dt className="text-xs text-text-mute">{s.l}</dt>
