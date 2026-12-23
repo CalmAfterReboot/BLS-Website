@@ -33,8 +33,16 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+// The BLS Algo Lab is its own Cloudflare Worker (repo bls-algo-lab). It is shown
+// at bluelayersystems.com/lab/ by proxying that path here, so the main site's
+// DNS and Cloudflare settings stay untouched. Remove the rewrites() below to take it down.
+const LAB_ORIGIN = process.env.LAB_ORIGIN ?? "https://lab.bluelayersystems.com";
+
 const nextConfig = {
   reactStrictMode: true,
+  // Keeps trailing slashes intact on /lab/ paths: the lab's host redirects
+  // /lab/app to /lab/app/, and stripping the slash here would loop.
+  skipTrailingSlashRedirect: true,
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
@@ -45,8 +53,16 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "motion"],
   },
+  async rewrites() {
+    return [
+      { source: "/lab", destination: `${LAB_ORIGIN}/lab/` },
+      // (.*) keeps a trailing slash, which the lab's own redirects expect.
+      { source: "/lab/:path(.*)", destination: `${LAB_ORIGIN}/lab/:path` },
+    ];
+  },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // Not /lab: the lab sends its own CSP (it needs WebAssembly, which this one blocks).
+    return [{ source: "/((?!lab(?:/|$)).*)", headers: securityHeaders }];
   },
 };
 
