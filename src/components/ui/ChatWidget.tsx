@@ -5,12 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageSquare, X, Send } from "lucide-react";
 import type { ChatMessage } from "@/types/chat";
 
-const WORKER_URL =
-  process.env.NEXT_PUBLIC_WORKER_URL ??
-  "https://empty-fire-57ca-bls-chat-worker.ferencz-mihai9.workers.dev";
+// Same-origin route: the browser never learns where the chat service runs.
+const CHAT_URL = "/api/chat";
 
 const OPENING =
-  "SYSTEM ONLINE. Ask me about Mihai's stack, projects, availability, or anything infrastructure-related.";
+  "Ask about the platform on this site, how it is designed, or the technology behind it.";
 
 function makeOpening(): ChatMessage {
   return { role: "assistant", content: OPENING, ts: new Date() };
@@ -81,28 +80,33 @@ export function ChatWidget() {
     setLoading(true);
 
     try {
-      const res = await fetch(WORKER_URL, {
+      const res = await fetch(CHAT_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: history.map(({ role, content }) => ({ role, content })),
+          // The greeting is local text, so only real turns are sent.
+          messages: history
+            .filter((m) => m.content !== OPENING)
+            .slice(-8)
+            .map(({ role, content }) => ({ role, content })),
         }),
       });
+      if (res.status === 429) throw new Error("busy");
+      if (!res.ok) throw new Error("unavailable");
       const raw: unknown = await res.json();
-      if (!res.ok) throw new Error(`${res.status}`);
       setMessages((prev) => [
         ...prev,
         { role: "assistant", content: parseReply(raw), ts: new Date() },
       ]);
     } catch (err) {
-      const offline = err instanceof TypeError;
+      const busy = err instanceof Error && err.message === "busy";
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          content: offline
-            ? "ASSISTANT OFFLINE IN DEV — deploy to bluelayersystems.com to activate."
-            : "CONNECTION_ERROR — retry or use the contact section.",
+          content: busy
+            ? "Too many questions in a short time. Please wait a minute and try again."
+            : "The assistant is not available right now. Please try again later, or use the contact page.",
           ts: new Date(),
         },
       ]);
@@ -287,7 +291,7 @@ export function ChatWidget() {
                 <input
                   type="text"
                   className="flex-1 min-w-0 bg-[var(--cosmos-mid)] border border-[var(--border-subtle)] rounded px-3 py-2 font-mono text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--nebula-cyan)] transition-colors"
-                  placeholder="QUERY_INPUT..."
+                  placeholder="Ask a question"
                   value={input}
                   disabled={loading}
                   onChange={(e) => setInput(e.target.value)}
