@@ -12,6 +12,7 @@ const policy = ({ wasm = false, connect = "'self'" } = {}) => [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${wasm ? " 'wasm-unsafe-eval'" : ""}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
+  "media-src 'self' blob:",
   "img-src 'self' data: blob: https://avatars.githubusercontent.com https://raw.githubusercontent.com",
   "font-src 'self' data:",
   `connect-src ${connect}`,

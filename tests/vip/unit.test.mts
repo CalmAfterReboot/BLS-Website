@@ -1,6 +1,8 @@
 // Unit tests for config (fails closed) and path rules. Run with --conditions=react-server.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { clipKey } from "../../src/lib/vip/content/clips.ts";
 import { getVipConfig, isOwner } from "../../src/lib/vip/config.ts";
 import { isContentPath, isFolderPath, resolveLink, segmentsToPath, fileNameFromTitle } from "../../src/lib/vip/content/paths.ts";
 
@@ -153,4 +155,9 @@ test("resource check labels read plainly", async () => {
   assert.equal(checkedLabel("your copy"), "Your own copy");
   assert.match(checkedLabel("not opened (site not reachable)") ?? "", /^Not checked yet/);
   assert.equal(checkedLabel(undefined), null);
+});
+
+test("the page and the audio script name a clip the same way", async () => {
+  const hash = createHash("sha256").update("bf_isabella\nHello there.").digest("hex").slice(0, 32);
+  assert.equal(await clipKey("bf_isabella", "Hello there."), hash);
 });
