@@ -5,8 +5,8 @@ import { signOutAction } from "./actions";
 const LINKS = [
   { href: "/vip", label: "Overview" },
   { href: "/vip/read/design", label: "Design" },
-  { href: "/vip/read/defence", label: "Defence" },
   { href: "/vip/read/course", label: "Course" },
+  { href: "/vip/read/defence", label: "Interview practice" },
   { href: "/vip/new", label: "New page" },
 ];
 

@@ -24,7 +24,7 @@ export default async function VipHome() {
       <header>
         <h1 className="text-h2 font-semibold tracking-tight text-text">Your private notes</h1>
         <p className="mt-3 max-w-prose text-lg text-text-dim">
-          The full design, the defence pack and the course, one page per section. Open a folder and walk it with Next and Previous, or press Edit on any page.
+          The platform design and the course, one page per section, with interview practice kept in its own folder. Open a folder and walk it with Next and Previous, or press Edit on any page.
         </p>
       </header>
       <FolderList view={view} />
