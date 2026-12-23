@@ -7,12 +7,13 @@ const LINKS = [
   { href: "/vip/read/design/README", label: "Design" },
   { href: "/vip/read/course", label: "Course" },
   { href: "/vip/read/defence", label: "Interview practice" },
+  { href: "/vip/read/reference", label: "Command reference" },
   { href: "/vip/new", label: "New page" },
 ];
 
 export function MemberBar({ name, mode }: { name: string; mode: string }) {
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between xl:hidden">
       <nav aria-label="Members area" className="flex flex-wrap items-center gap-1 text-sm">
         {LINKS.map((l) => (
           <Link key={l.href} href={l.href} className="rounded-md px-3 py-1.5 text-text-dim hover:bg-surface-2 hover:text-text transition-colors">
@@ -58,5 +59,23 @@ export function DemoBanner() {
     <p className="mb-6 rounded-md border border-status-warning/30 bg-status-warning/5 px-3 py-2 text-sm text-text-dim">
       <span className="font-medium text-status-warning">Prototype.</span> Demo sign-in and sample content only. Edits here are kept in memory and lost on restart. The real area reads and writes your private repo.
     </p>
+  );
+}
+
+/** Who is signed in, for the side navigation on wide screens. */
+export function AccountBox({ name, mode }: { name: string; mode: string }) {
+  return (
+    <div className="mt-6 border-t border-border pt-4 text-sm">
+      <p className="flex items-center gap-1.5 px-2.5 text-text-dim">
+        <ShieldCheck size={14} className="text-status-ok" aria-hidden="true" />
+        <span className="truncate">{name}</span>
+        {mode === "demo" && <span className="font-mono text-[11px] text-status-warning">demo</span>}
+      </p>
+      <form action={signOutAction} className="mt-2 px-2.5">
+        <button type="submit" className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-text-mute hover:text-text hover:border-accent/50 transition-colors">
+          <LogOut size={13} aria-hidden="true" /> Sign out
+        </button>
+      </form>
+    </div>
   );
 }

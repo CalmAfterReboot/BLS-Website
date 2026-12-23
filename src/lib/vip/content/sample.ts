@@ -81,4 +81,24 @@ ansible --version
     course: "Sample course",
     steps: [{ id: "01-hosts", title: "Step 1: Hosts (sample)", lessons: [{ title: "First lesson (sample)", path: "steps/01-hosts/01-first-lesson.md" }] }],
   }),
+  "reference/kubectl.md": `# kubectl (sample)
+
+Sample reference sheet. ${SAMPLE_MARKER}
+
+## Look around
+
+\`\`\`bash
+kubectl get pods -A
+\`\`\`
+
+## Roll back
+
+\`\`\`bash
+kubectl rollout undo deployment/web
+\`\`\`
+`,
+  "assistant/instructions.md": `# Assistant instructions (sample)
+
+SAMPLE-INSTRUCTIONS-91c2. Answer as a helpful lab assistant.
+`,
 };
