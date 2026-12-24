@@ -1,6 +1,7 @@
 // Makes the lesson audio ahead of time, so read aloud starts at once.
 //
 //   node scripts/make-lesson-audio.mjs collect <content folder> <sentences.json>
+//   node scripts/make-lesson-audio.mjs collect-public <sentences.json>
 //   node scripts/make-lesson-audio.mjs speak <sentences.json> <output folder> [part/parts]
 //
 // `collect` needs a built site (npm run build) and Playwright. It opens every
@@ -17,6 +18,7 @@ const PORT = Number(process.env.PORT || 3977);
 const [command, ...args] = process.argv.slice(2);
 
 if (command === "collect") await collect(resolve(args[0]), args[1]);
+else if (command === "collect-public") await collectPublic(args[0]);
 else if (command === "speak") await speak(args[0], args[1], args[2] ?? "1/1");
 else {
   console.error("usage: collect <content folder> <sentences.json> | speak <sentences.json> <output folder> [part/parts]");
@@ -63,6 +65,43 @@ async function collect(content, out) {
       const said = await page.evaluate(() => [...window.__said]);
       said.forEach((s) => all.add(s));
       console.log(file, said.length);
+    }
+    await browser.close();
+    writeFileSync(out, JSON.stringify([...all]));
+    console.log(all.size, "sentences");
+  } finally {
+    server.kill();
+  }
+}
+
+// The public pages the build made, and what each would read.
+async function collectPublic(out) {
+  const { chromium } = await import("playwright");
+  const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORT)], { stdio: "ignore" });
+  const base = `http://localhost:${PORT}`;
+  try {
+    await up(base);
+    const built = JSON.parse(readFileSync(".next/prerender-manifest.json", "utf8"));
+    const paths = Object.keys(built.routes).filter((p) => !/^\/(vip|api|_)|\.\w+$|audit-viewer/.test(p)).sort();
+    if (!paths.length) throw new Error("no public pages found: build the site first");
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.route("**/read-aloud/**", (route) => route.fulfill({ status: 404 }));
+    await page.addInitScript(() => {
+      window.__said = [];
+      document.addEventListener("read-aloud-sentence", (e) => window.__said.push(e.detail));
+    });
+    const all = new Set();
+    for (const path of paths) {
+      const res = await page.goto(base + path, { waitUntil: "load" });
+      if (!res?.ok()) continue; // a hidden page
+      // Let the page finish settling: animations hide text until they have run.
+      await page.waitForTimeout(1500);
+      await page.getByRole("button", { name: "Listen to this page" }).click();
+      await page.waitForFunction(() => window.__said.length > 0, null, { timeout: 30_000 });
+      const said = await page.evaluate(() => window.__said);
+      said.forEach((s) => all.add(s));
+      console.log(path, said.length);
     }
     await browser.close();
     writeFileSync(out, JSON.stringify([...all]));

@@ -33,7 +33,9 @@ export const NATURAL = [
   { id: "kokoro:af_heart", name: "Heart (American)" },
   { id: "kokoro:af_bella", name: "Bella (American)" },
 ] as const;
-const DEFAULT_VOICE = NATURAL[0].id;
+// The voices with lesson audio made ahead of time; public pages offer only these.
+export const RECORDED = NATURAL.filter((n) => n.id === "kokoro:bf_isabella" || n.id === "kokoro:bm_george");
+const DEFAULT_VOICE: string = "kokoro:bf_isabella";
 const MODEL_URL = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/onnx/model_quantized.onnx";
 
 const PREFS = "bls-read-aloud";
@@ -42,6 +44,8 @@ const SKIP = "[data-read-skip]";
 let state: ReadState = { status: "idle", title: "", index: 0, total: 0, rate: 1, voice: DEFAULT_VOICE, note: "" };
 let queue: Block[] = [];
 let run = 0;
+// Public pages play stored clips only: a visitor never downloads the voice model.
+let recorded = false;
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<ReadState>) {
@@ -126,7 +130,7 @@ function summariseTable(el: Element): string {
 }
 
 // Visible text of an element, leaving out buttons and anything marked to skip.
-function spoken(el: Element): string {
+function spoken(el: Element, layout = false): string {
   let out = "";
   const walk = (n: Node) => {
     if (n.nodeType === Node.TEXT_NODE) out += n.textContent ?? "";
@@ -138,7 +142,11 @@ function spoken(el: Element): string {
       }
       if (n.tagName === "TABLE") return void (out += ` ${summariseTable(n)}`);
       if (n.tagName === "LI" || n.tagName === "BR") out += " ";
+      // Public pages space words apart with layout rather than with spaces.
+      const apart = layout && n !== el && setApart(n);
+      if (apart) out += " ";
       n.childNodes.forEach(walk);
+      if (apart) out += " ";
       if (n.tagName === "LI") out += ". ";
     }
   };
@@ -146,11 +154,17 @@ function spoken(el: Element): string {
   return out.replace(/\s+/g, " ").replace(/\.\s*\./g, ".").trim();
 }
 
-function blocksFor(el: Element): Block[] {
+function setApart(el: Element) {
+  const s = getComputedStyle(el);
+  return s.display !== "inline" || parseFloat(s.marginLeft) > 0 || parseFloat(s.marginRight) > 0;
+}
+
+function blocksFor(el: Element, layout = false): Block[] {
   if (!(el instanceof HTMLElement) || el.matches(SKIP) || el.tagName === "BUTTON") return [];
   const walk = el.matches("[data-code]") ? walkCode(el) : null;
   if (walk) return walk;
-  const text = spoken(el);
+  const said = spoken(el, layout);
+  const text = layout ? said.replace(/\s+([.,;:!?])/g, "$1") : said;
   return text ? [{ el, text }] : [];
 }
 
@@ -167,8 +181,17 @@ export function sectionBlocks(heading: HTMLElement): Block[] {
   return blocks;
 }
 
+// A public page is nested layout, so it is read by its headings, paragraphs and
+// list items, in order, leaving out anything hidden.
+export function publicBlocks(main: HTMLElement): Block[] {
+  const wanted = "h1, h2, h3, h4, p, li, figcaption, blockquote";
+  return Array.from(main.querySelectorAll<HTMLElement>(wanted))
+    .filter((el) => !el.parentElement?.closest(wanted) && !el.closest(`${SKIP}, nav, form, button, [aria-hidden="true"]`) && el.getClientRects().length > 0)
+    .flatMap((el) => blocksFor(el, true));
+}
+
 export function pageBlocks(page: HTMLElement): Block[] {
-  return Array.from(page.children).flatMap(blocksFor);
+  return Array.from(page.children).flatMap((el) => blocksFor(el));
 }
 
 // Text the reader highlighted, read as it stands.
@@ -385,12 +408,13 @@ let endClip: (() => void) | null = null;
 
 function clipFor(text: string): Promise<string | null> {
   const voice = state.voice.slice("kokoro:".length);
-  const id = `${voice}|${text}`;
+  const id = `${recorded}|${voice}|${text}`;
   let hit = clips.get(id);
   if (!hit) {
     hit = clipKey(voice, text)
-      .then((key) => fetch(`/api/vip/audio?key=${key}`))
-      .then(async (res) => (res.ok ? URL.createObjectURL(await res.blob()) : null))
+      .then((key) => fetch(recorded ? `/read-aloud/${key.slice(0, 2)}/${key}.mp3` : `/api/vip/audio?key=${key}`))
+      // The type is set here because the public clips are served without one.
+      .then(async (res) => (res.ok ? URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: "audio/mpeg" })) : null))
       .catch(() => null);
     clips.set(id, hit);
     for (const [old, url] of clips) {
@@ -445,6 +469,9 @@ async function readNatural(from: number, token: number) {
   // the current one plays.
   const plan: { block: number; text: string }[] = [];
   for (let b = from; b < queue.length; b++) for (const text of pieces(queue[b].text)) plan.push({ block: b, text });
+  // scripts/make-lesson-audio.mjs listens for this to learn what to record.
+  if (recorded) for (const p of plan) document.dispatchEvent(new CustomEvent("read-aloud-sentence", { detail: p.text }));
+  let heard = false;
   for (let k = 0; k < plan.length; k++) {
     if (token !== run) return;
     const { block, text } = plan[k];
@@ -458,11 +485,15 @@ async function readNatural(from: number, token: number) {
     const url = found[0];
     if (url) {
       // Have the browser voice make only what has no clip.
-      want(soon.filter((_, i) => !found[i]));
+      if (!recorded) want(soon.filter((_, i) => !found[i]));
       if (state.note) set({ note: "" });
-      if (await playClip(url)) continue;
+      const played = await playClip(url);
+      heard ||= played;
+      if (played) continue;
       if (token !== run) return;
     }
+    // Public pages skip a sentence that has no clip yet, such as one just edited.
+    if (recorded) continue;
     let audio;
     // This sentence first, then as far ahead as is worth holding.
     const missing = plan.slice(k + FETCH, k + AHEAD).map((p) => p.text);
@@ -482,7 +513,9 @@ async function readNatural(from: number, token: number) {
     if (/^(Downloading|Loading|Preparing|Still|Switching)/.test(state.note)) set({ note: "" });
     await playBuffer(audio);
   }
-  if (token === run) stop();
+  if (token !== run) return;
+  if (recorded && !heard && from === 0) return fail("There is no audio for this page yet.");
+  stop();
 }
 
 // ---- controls --------------------------------------------------------------
@@ -516,14 +549,21 @@ function halt() {
   }
 }
 
-export function play(title: string, blocks: Block[], from = 0) {
+export function play(title: string, blocks: Block[], from = 0, recordedOnly = false) {
   if (!blocks.length) return;
-  if (!supported()) return set({ status: "failed", title, note: "This browser cannot run the voice. A current Brave, Chrome, Edge or Firefox can." });
+  recorded = recordedOnly;
+  if (!recorded && !supported()) return set({ status: "failed", title, note: "This browser cannot run the voice. A current Brave, Chrome, Edge or Firefox can." });
   run += 1;
   halt();
   // Created inside the click, so the browser lets it make sound.
-  ctx ??= new AudioContext();
-  void ctx.resume();
+  if (!recorded) {
+    ctx ??= new AudioContext();
+    void ctx.resume();
+  } else {
+    // Public pages offer only the recorded voices.
+    if (!RECORDED.some((v) => v.id === state.voice)) set({ voice: DEFAULT_VOICE });
+    element ??= new Audio();
+  }
   set({ note: "" });
   queue = blocks;
   set({ title, total: blocks.length, status: "playing" });

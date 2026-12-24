@@ -11,3 +11,15 @@ highlighted text, edited sentences).
 - `/api/vip/audio` serves them to the signed-in owner only.
 - `scripts/make-lesson-audio.mjs` makes them (usage at the top of the file).
 - To turn pre-made audio off, delete the `audio` branch. Nothing else breaks.
+
+## Public pages
+
+"Listen to this page" plays recorded clips only, in Isabella or George, so a
+visitor never downloads the voice model. A sentence with no clip yet is skipped.
+
+- Clips live on the `audio` branch of this repository and are served through
+  `/read-aloud/` (a rewrite in `next.config.mjs`).
+- `.github/workflows/page-audio.yml` records new or edited sentences after each
+  change on `main`.
+- Text that changes without a commit, such as run dates or the project list, is
+  skipped until the job is next run.

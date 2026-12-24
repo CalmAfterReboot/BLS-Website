@@ -54,6 +54,11 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "motion"],
   },
+  // Audio for the public pages lives on the repository's "audio" branch, so it
+  // does not bloat the site; the browser asks this site for it.
+  async rewrites() {
+    return [{ source: "/read-aloud/:shard/:file", destination: "https://raw.githubusercontent.com/CalmAfterReboot/BLS-Website/audio/clips/:shard/:file" }];
+  },
   async headers() {
     // Later entries override earlier ones for the same header.
     // Cross-origin isolation lets the voice model use several processor
