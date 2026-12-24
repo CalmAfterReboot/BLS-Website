@@ -39,6 +39,11 @@ jobs:
           npm run build
           npm install --no-save playwright@1
           npx playwright install --with-deps chromium
+      - name: Get the audio encoder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
       - name: Collect the sentences
         run: node scripts/make-lesson-audio.mjs collect-public "$RUNNER_TEMP/sentences.json"
       - name: Speak the new ones
