@@ -58,7 +58,7 @@ export function ReadPageButton() {
 
 const RATES = [0.8, 1, 1.25, 1.5, 1.75];
 
-export function ReadAloudBar() {
+export function ReadAloudBar({ voices = speech.NATURAL }: { voices?: readonly { id: string; name: string }[] }) {
   const s = useSpeech();
 
   useEffect(() => {
@@ -145,7 +145,7 @@ export function ReadAloudBar() {
         onChange={(e) => speech.setVoice(e.target.value)}
         className="hidden h-8 max-w-[11rem] truncate rounded-md border border-border bg-surface-2 px-1.5 text-xs text-text sm:block"
       >
-        {speech.NATURAL.map((v) => (
+        {voices.map((v) => (
           <option key={v.id} value={v.id}>{v.name}</option>
         ))}
       </select>

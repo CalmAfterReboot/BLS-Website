@@ -1,0 +1,63 @@
+name: Page audio
+
+# Records any new or edited sentence on the public pages, so "Listen to this
+# page" plays at once. Audio is kept on the "audio" branch, not on main.
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "scripts/make-lesson-audio.mjs", ".github/workflows/page-audio.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: page-audio
+
+jobs:
+  speak:
+    name: Record new sentences
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      # Actions are pinned to full commit SHAs, not moving tags.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: audio
+          path: audio-branch
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build the site and get a browser
+        run: |
+          npm ci
+          npm run build
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Get the audio encoder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -1
+      - name: Collect the sentences
+        run: node scripts/make-lesson-audio.mjs collect-public "$RUNNER_TEMP/sentences.json"
+      - name: Speak the new ones
+        run: |
+          for voice in bf_isabella bm_george; do
+            VOICE=$voice node scripts/make-lesson-audio.mjs speak "$RUNNER_TEMP/sentences.json" audio-branch
+          done
+      - name: Save
+        working-directory: audio-branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git add -A clips
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git -c user.name="page-audio" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add page audio"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push origin HEAD:audio
