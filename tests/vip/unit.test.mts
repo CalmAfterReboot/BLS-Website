@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { clipKey } from "../../src/lib/vip/content/clips.ts";
+import { lessonFile, parseExercise } from "../../src/lib/vip/content/exercise.ts";
+import { runnerOrigin } from "../../src/lib/vip/runner.mjs";
 import { getVipConfig, isOwner } from "../../src/lib/vip/config.ts";
 import { isContentPath, isFolderPath, resolveLink, segmentsToPath, fileNameFromTitle } from "../../src/lib/vip/content/paths.ts";
 
@@ -160,4 +162,23 @@ test("resource check labels read plainly", async () => {
 test("the page and the audio script name a clip the same way", async () => {
   const hash = createHash("sha256").update("bf_isabella\nHello there.").digest("hex").slice(0, 32);
   assert.equal(await clipKey("bf_isabella", "Hello there."), hash);
+});
+
+const lesson = "Intro.\n\n`internal/a/a.go`:\n\n```go\npackage a\n```\n\n`internal/a/a_test.go`:\n\n```go\npackage a\n\n// test\n```\n";
+test("an exercise takes its code from the lesson", () => {
+  const e = parseExercise({ title: "T", files: ["internal/a/a.go", "internal/a/a_test.go"], edit: ["internal/a/a.go"] }, lesson);
+  assert.deepEqual(e?.files, [{ name: "a.go", code: "package a\n", editable: true }, { name: "a_test.go", code: "package a\n\n// test\n", editable: false }]);
+});
+test("a file the lesson does not have, or a bad definition, gives no exercise", () => {
+  assert.equal(lessonFile(lesson, "internal/a/missing.go"), null);
+  assert.equal(parseExercise({ title: "T", files: ["internal/a/missing.go"], edit: [] }, lesson), null);
+  assert.equal(parseExercise({ title: "T", files: "a.go", edit: [] }, lesson), null);
+  assert.equal(parseExercise(null, lesson), null);
+});
+test("the runner address must be https, or on this machine", () => {
+  assert.equal(runnerOrigin("https://runner.example/path"), "https://runner.example");
+  assert.equal(runnerOrigin("http://127.0.0.1:4601"), "http://127.0.0.1:4601");
+  assert.equal(runnerOrigin("http://runner.example"), "");
+  assert.equal(runnerOrigin("not a url"), "");
+  assert.equal(runnerOrigin(undefined), "");
 });
