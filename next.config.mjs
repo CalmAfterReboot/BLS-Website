@@ -1,6 +1,12 @@
 /** @type {import('next').NextConfig} */
 
+import { runnerOrigin } from "./src/lib/vip/runner.mjs";
+
 const isDev = process.env.NODE_ENV !== "production";
+
+// Where lesson exercises compile and run (runner/). Every page may frame it,
+// because a visitor can move to the members area without a full page load.
+const runner = runnerOrigin(process.env.RUNNER_URL);
 
 // Content-Security-Policy tuned to what this site actually loads:
 // - next/font self-hosts fonts (same-origin) → font-src 'self'
@@ -16,6 +22,7 @@ const policy = ({ wasm = false, connect = "'self'" } = {}) => [
   "img-src 'self' data: blob: https://avatars.githubusercontent.com https://raw.githubusercontent.com",
   "font-src 'self' data:",
   `connect-src ${connect}`,
+  `frame-src 'self'${runner ? ` ${runner}` : ""}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   // OAuth sign-in for the members area posts to /vip/sign-in, which redirects

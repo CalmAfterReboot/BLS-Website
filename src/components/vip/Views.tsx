@@ -3,6 +3,8 @@ import { ArrowLeft, ArrowRight, BookOpen, ExternalLink, FileText, Folder, Pencil
 import { editHref, readHref, dirOf } from "@/lib/vip/content/paths";
 import { checkedLabel, titleFor, type FolderView, type FrontMatter, type Source, type Titles } from "@/lib/vip/content/tree";
 import { Markdown } from "./Markdown";
+import { GoExercise } from "./GoExercise";
+import type { Exercise } from "@/lib/vip/content/exercise";
 import type { Explanations } from "./codeKey";
 
 export function Breadcrumbs({ path, titles = {} }: { path: string; titles?: Titles }) {
@@ -77,6 +79,7 @@ export function PageView({
   siblings,
   titles,
   explanations,
+  exercise,
 }: {
   path: string;
   body: string;
@@ -87,6 +90,7 @@ export function PageView({
   position: { index: number; total: number };
   siblings: string[];
   explanations?: Explanations;
+  exercise?: (Exercise & { runner: string }) | null;
 }) {
   const t = (p: string) => titleFor(p, titles);
   // On wide screens the explorer on the left already lists a course step's
@@ -127,6 +131,8 @@ export function PageView({
         <LessonHeader front={front} />
 
         <Markdown source={body} path={path} explanations={explanations} />
+
+        {exercise && <GoExercise key={path} exercise={exercise} runner={exercise.runner} />}
 
         <Resources sources={front.sources} />
 

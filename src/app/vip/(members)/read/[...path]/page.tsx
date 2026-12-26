@@ -6,6 +6,8 @@ import { courseTitles, folderView, neighbours, splitFrontMatter, titleFor, type 
 import { Breadcrumbs, FolderList, PageView } from "@/components/vip/Views";
 import { parseExplanations, type Explanations } from "@/components/vip/codeKey";
 import { StoreError } from "@/components/vip/StoreError";
+import { parseExercise, type Exercise } from "@/lib/vip/content/exercise";
+import { runnerOrigin } from "@/lib/vip/runner.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,19 @@ async function readExplanations(store: ContentStore, file: string, body: string)
   } catch (e) {
     console.error("explanations", file, e instanceof Error ? e.message : e);
     return {};
+  }
+}
+
+// A Go exercise for this page, kept in exercise/<page>.json. Optional, and only
+// offered when the runner's address is configured.
+async function readExercise(store: ContentStore, file: string, body: string): Promise<Exercise | null> {
+  if (!body.includes("```go")) return null;
+  try {
+    const found = await store.read(`exercise/${file.replace(/\.md$/, ".json")}`);
+    return found ? parseExercise(JSON.parse(found.content), body) : null;
+  } catch (e) {
+    console.error("exercise", file, e instanceof Error ? e.message : e);
+    return null;
   }
 }
 
@@ -42,7 +57,9 @@ export default async function ReadPage({ params }: { params: Promise<{ path: str
       const { front, body } = splitFrontMatter(doc.content);
       const n = neighbours(all, file);
       const explanations = await readExplanations(store, file, body);
-      return <PageView path={file} body={body} front={front} prev={n.prev} next={n.next} position={n} siblings={n.siblings} titles={titles} explanations={explanations} />;
+      const runner = runnerOrigin(process.env.RUNNER_URL);
+      const exercise = runner ? await readExercise(store, file, body) : null;
+      return <PageView exercise={exercise && { ...exercise, runner }} path={file} body={body} front={front} prev={n.prev} next={n.next} position={n} siblings={n.siblings} titles={titles} explanations={explanations} />;
     }
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e) throw e; // let notFound() through
