@@ -7,6 +7,7 @@ import { Children, isValidElement, type ReactNode } from "react";
 import { resolveImage, resolveLink } from "@/lib/vip/content/paths";
 import { ReadAloudBar, ReadAloudButton, ReadPageButton } from "./ReadAloud";
 import { codeKey, type Explanations } from "./codeKey";
+import { CopyButton } from "./CopyButton";
 
 // Renders members Markdown. Raw HTML in the source is not rendered (react-markdown
 // default), so a page cannot inject script. Relative .md links go to the reader.
@@ -86,7 +87,10 @@ export function Markdown({ source, path, explanations }: { source: string; path:
       const steps = Array.isArray(explain) ? explain : undefined;
       return (
         <div data-code data-lang={lang || undefined} data-explain={typeof explain === "string" ? explain : undefined} data-steps={steps && JSON.stringify(steps)} className="my-5 rounded-lg border border-border bg-surface-2 overflow-hidden">
-          {lang && <div className="border-b border-border px-4 py-1.5 font-mono text-[11px] text-text-mute">{lang}</div>}
+          <div data-read-skip className="flex items-center justify-between border-b border-border px-4 py-1 font-mono text-[11px] text-text-mute">
+            <span>{lang || "code"}</span>
+            <CopyButton text={text(children)} />
+          </div>
           <pre className="overflow-x-auto p-4">{children}</pre>
           {explain && (
             <details data-read-skip className="border-t border-border px-4 py-2 text-sm">
