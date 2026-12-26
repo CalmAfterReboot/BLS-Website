@@ -2,8 +2,8 @@
 
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Children, isValidElement, useState, type ReactNode } from "react";
-import { Check, Copy } from "lucide-react";
+import { Children, isValidElement, type ReactNode } from "react";
+import { CopyButton } from "../CopyButton";
 
 // Small Markdown renderer for the side panel: answers and reference sheets.
 // Raw HTML is not rendered (react-markdown default). Every code block has a
@@ -13,26 +13,6 @@ function textOf(node: ReactNode): string {
   return Children.toArray(node)
     .map((c) => (typeof c === "string" || typeof c === "number" ? String(c) : isValidElement(c) ? textOf((c.props as { children?: ReactNode }).children) : ""))
     .join("");
-}
-
-function CopyButton({ text }: { text: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        navigator.clipboard?.writeText(text.replace(/\n$/, "")).then(() => {
-          setDone(true);
-          setTimeout(() => setDone(false), 1200);
-        });
-      }}
-      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-text-mute hover:text-text hover:bg-surface"
-      aria-label="Copy code"
-    >
-      {done ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
-      {done ? "Copied" : "Copy"}
-    </button>
-  );
 }
 
 const components: Components = {
